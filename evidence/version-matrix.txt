@@ -5,10 +5,10 @@ Probe: safehttp.NewClient{BlockLoopback,BlockPrivateIP,BlockLinkLocal}; GET http
 "blocked=false" for 100.64.0.1 means the guard allowed shared space.
 
 === v0.22.1 (352570eb2a812e0e54419ba518949acdb3d8b315) ===
-pkg/safehttp: absent — egress chokepoint did not exist in this release
+pkg/safehttp: absent — this chokepoint is not present (older releases used different egress code; not tested for this vector)
 
 === v0.25.0 (dc91589078db1128cac09867b530d93957b528c2) ===
-pkg/safehttp: absent — egress chokepoint did not exist in this release
+pkg/safehttp: absent — this chokepoint is not present (older releases used different egress code; not tested for this vector)
 
 === v0.26.0 (2d2aaca9dc9b26777f8a2d213e0e1ec47f47508e) ===
 pkg/safehttp: pkg/safehttp/client.go pkg/safehttp/client_test.go 

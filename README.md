@@ -39,7 +39,7 @@ Verified against `obot-platform/obot` @
 | 2026-12-06 | Static audit of `pkg/safehttp`, `pkg/mcp/manager.go`, `pkg/mcp/oauth.go` at `ab950ea6` | [source snippets](evidence/source_snippets.txt) |
 | 2026-12-06 | Runtime PoC: `ValidateURL` allows `100.64.0.1` / `100.127.255.254` with all egress blocks enabled | [poc output](evidence/poc-output.txt) · [test](pocs/cgnat_bypass_test.go) |
 | 2026-12-06 | End-to-end: production `strictEgressClient` connects to a listener on `100.64.0.1`; discovery and DCR bodies reflected | [vulnerable run](evidence/e2e-vulnerable.txt) · [test](pocs/egress_proof_test.go) |
-| 2026-12-06 | Version matrix: guard absent through v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0 and `ab950ea6` | [matrix](evidence/version-matrix.txt) |
+| 2026-12-06 | Version matrix: `pkg/safehttp` chokepoint absent through v0.25.0 (older egress code not tested); vulnerable v0.26.0, v0.26.3, v0.27.0 and `ab950ea6` | [matrix](evidence/version-matrix.txt) |
 | 2026-12-06 | Duplicate-scope check against obot advisories/issues | [duplicate analysis](#duplicate-analysis) |
 | 2026-12-06 | Hardening patch v2 verified; same e2e calls refused before connecting | [hardening output](evidence/hardening-test-output.txt) · [hardened run](evidence/e2e-hardened.txt) |
 | — | Upstream report not yet submitted | [contact log](disclosure/contact-log.md) |
@@ -48,8 +48,8 @@ Verified against `obot-platform/obot` @
 
 | ID | Vulnerability | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 5.6 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end; not submitted |
-| — | Same vector with `PR:L` if remote-MCP registration is broadly granted | High | 7.4 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | Conditional |
+| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 6.8 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end; not submitted |
+| — | Same vector with `PR:L` if remote-MCP registration is broadly granted | High | 7.7 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | Conditional |
 
 ## The bug, simply
 
@@ -111,14 +111,14 @@ Raw results: [version matrix](evidence/version-matrix.txt).
 
 ## Severity
 
-- **Medium 5.6** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`
+- **Medium 6.8** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`
   (Power User, matching Obot's prior SSRF advisories). `C:H` is supported by the
   confirmed DCR body reflection.
-- **High 7.4** — same vector with `PR:L` if a deployment lets broader users add
+- **High 7.7** — same vector with `PR:L` if a deployment lets broader users add
   remote MCP servers.
-- Blind-only (if the body reflection is rejected): `C:L`, materially lower. The
-  4.1 previously quoted is GHSA-r3m3's vector, not a computed score for this
-  finding.
+- Blind-only (if the body reflection is rejected):
+  `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:L/I:N/A:N` = **4.1 Medium**, the same
+  vector as GHSA-r3m3.
 
 ## What is proven
 
@@ -127,7 +127,7 @@ Raw results: [version matrix](evidence/version-matrix.txt).
 | Address classification | `pocs/cgnat_bypass_test.go` | `100.64.0.1` and `100.127.255.254` allowed; `10.0.0.1` and metadata blocked |
 | Real outbound connection | `pocs/egress_proof_test.go`, listener on `100.64.0.1` | 1 hit on the controlled listener through `strictEgressClient` |
 | Attacker-readable body | Same test, DCR path + API serialization | Internal body `OBT-SSRF-02-INTERNAL-BODY-9f3c7a` returned in the registration error, which `server.go:519-535` writes to the API response |
-| Version scope | `evidence/version-matrix.txt` | Guard absent ≤ v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0, `ab950ea6` |
+| Version scope | `evidence/version-matrix.txt` | `pkg/safehttp` chokepoint absent ≤ v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0, `ab950ea6` |
 | Fix effectiveness | `evidence/e2e-hardened.txt` | Same calls refused before connecting; 0 hits |
 
 Not proven: a live Obot deployment with a real Tailscale peer, and any specific
@@ -143,9 +143,11 @@ serialization is shown by source.
 | GHSA-57qx-69p6-3w3g (7.6) | SSRF via OAuth token endpoint: attacker-controlled token endpoint, unrestricted client, error-body disclosure; fixed v0.27.0 | Different root cause and path. That fix guarded the token client; this is a classifier gap in the shared egress guard used by metadata discovery/DCR, still present in v0.27.0. |
 | GHSA-jgh3-fggc-mcpm | Original remote-MCP SSRF: validation missing entirely | Predates `pkg/safehttp`; not applicable to v0.26.0+. |
 
-No obot issue/PR mentions `100.64` or CGNAT. A maintainer may still fold this
-into an existing SSRF advisory; the v0.27.0 survival evidence is the basis for
-treating it as a separate incomplete fix.
+A repository search found no public obot advisory or issue describing this
+vector; the only `100.64` match is an unrelated OpenAPI schema PR (#8062), and
+`CGNAT` has no matches. A maintainer may still fold this into an existing SSRF
+advisory; the v0.27.0 survival evidence is the basis for treating it as a
+separate incomplete fix.
 
 ## Repo layout
 
@@ -244,4 +246,8 @@ MIT — see [LICENSE](LICENSE).
   body reflection, API serialization), the v0.26.0–v0.27.0 version matrix,
   explicit GHSA-57qx comparison, corrected Oracle metadata documentation and
   OCI IPv6 coverage, and narrowed the metadata-discovery claim to log exposure.
+- **v2 double-check pass:** recomputed the CVSS vectors (6.8 / 7.7 / 4.1, not
+  5.6 / 7.4), clarified that only the `pkg/safehttp` chokepoint is absent before
+  v0.26.0 (older egress code untested), and verified the public-advisory search
+  claim.
 - **v1 (2026-12-06):** classifier PoC, duplicate analysis, first hardening patch.

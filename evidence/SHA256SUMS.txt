@@ -1,9 +1,9 @@
-20cc665cbba24c651eeab72babc94d51085055eaa1e57ebe613c4bafc6782cdb  ./cve-submission/advisory.md
+d4131047f00b0ba896a17a8fb4bc94b63c50794c83489474245f6bddcdaa8315  ./cve-submission/advisory.md
 04b875306f88d01ade014405285c53875225d77c60088313699c67f44adf1298  ./cve-submission/attacker-cost.md
 b7820ddf7575b7defde59035a6a5dc341d0c10fa54c90a9d8f53eb14ff62d889  ./cve-submission/attack-path-simple.md
 629a4ccc007884d4949aab82ed70a2bd13469f3d115a9e510eb5a8bb5e73221d  ./cve-submission/MANIFEST.txt
 c4a2e672787600ded3042cb5135e533811c919a531f5112d7bd05e12c8808230  ./cve-submission/pocs/cgnat_bypass_test.go
-18aac7c9787cc946bfab205805723eced4ce934b6befb6cb3d3dcfc37b6b5837  ./cve-submission/range-verification.txt
+88480e220a032b4dc8af73070baaa05d58a4322ff1ba495c12ebec2273c5403e  ./cve-submission/range-verification.txt
 d9ea790a8d3aa43dc26b97a9a235d04624c410e2dc5b8fd1eab6e0ee0115e7d4  ./disclosure/contact-log.md
 45158cb5c1051f042c21aee9ca0c6452076ebd824fb998fc9821d7272c2064db  ./evidence/e2e-hardened.txt
 e5e484cc143b7dfe6738699150676bda75fb39f350700b2cc27cc0ac356c6cab  ./evidence/e2e-vulnerable.txt
@@ -12,7 +12,7 @@ ec041e63abe300869203e3b9979af1e52a430aa13fca42adde8e969dcb661eeb  ./evidence/env
 5dbae7f6806795dc3fab797c49edc3eeb2755476c2aa2440eecdec8d58736c52  ./evidence/hardening-test-output.txt
 f0fe070f9224b3b966d1208ebe4f325fc6eb00a18bb53637f5c99b693f67b437  ./evidence/poc-output.txt
 438cfa20c68d6193204f5db33d96c591d3a9dfd9d1c1713c5abf6239363959f2  ./evidence/source_snippets.txt
-3e924ee32823537e242ff8f7a1610c0b97535eb102d66922d885326dcfae63eb  ./evidence/version-matrix.txt
+02f15bae463b9378d93fb9d0a9497906d5928f234e12f7d4b21d8002452145dd  ./evidence/version-matrix.txt
 e04a63bfc31f3d95716a56cff542053beea58889fdc6d6b3cea96085be25020c  ./.gitignore
 881f32cbcb2b6cf1f203068765e21a98812d78477361576e0ab342b5feaee8fc  ./hardening/0001-egress-shared-address.patch
 9881cacda62feadbf4628ad85190a0b3f4a15a7aadf915418799e84bac491a61  ./hardening/README.md
@@ -21,5 +21,5 @@ c4a2e672787600ded3042cb5135e533811c919a531f5112d7bd05e12c8808230  ./pocs/cgnat_b
 5c82d3b92cb70febaa23f9b26632fa225bd6986cd90eac209c554f206ad6bb29  ./pocs/cgnat_check.go
 d251f3dc08c6a6b997464ccd70164e0ad7751d6b51d812f54986b5b8f3b274dd  ./pocs/egress_proof_test.go
 2fcf6b6280c5e2caeb6a2cc4fa071fa9e923bf23623911facfb827249996b401  ./pocs/README.md
-c39892a4a74bd1182d89e978fb16fec8fedccbebc6c9e044aa10d6178b27281f  ./README.md
+2c65b9affde4e82b841594cebd37e36133d01574d4ea030ce8f67ccd48091805  ./README.md
 e414a1c02d8b36f70163dedf3e2e7baaeadce4129f7581748d8d6676cb39a70f  ./submission/README.md
