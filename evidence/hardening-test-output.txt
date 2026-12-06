@@ -1,66 +1,23 @@
-Hardening verification for obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024
+Fresh verification (no test cache) for obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024 with hardening/0001-egress-shared-address.patch
 Go: go version go1.27.4 linux/amd64
 
-### go test ./pkg/safehttp -run 'TestIPClassification|TestIsCloudMetadata|TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata' -v
-=== RUN   TestIPClassification
-=== RUN   TestIPClassification/public_IPv4
-=== RUN   TestIPClassification/public_IPv6
-=== RUN   TestIPClassification/unspecified_IPv4
-=== RUN   TestIPClassification/unspecified_IPv6
-=== RUN   TestIPClassification/NAT64_metadata
-=== RUN   TestIPClassification/NAT64_local-use_loopback
-=== RUN   TestIPClassification/NAT64_local-use_/48_metadata
-=== RUN   TestIPClassification/NAT64_local-use_/56_metadata
-=== RUN   TestIPClassification/NAT64_local-use_/64_metadata
-=== RUN   TestIPClassification/NAT64_local-use_/64_private
-=== RUN   TestIPClassification/6to4_private
-=== RUN   TestIPClassification/6to4_metadata
-=== RUN   TestIPClassification/IPv4-compatible_loopback
-=== RUN   TestIPClassification/IPv4-compatible_metadata
-=== RUN   TestIPClassification/Teredo_obfuscated_private_client
-=== RUN   TestIPClassification/NAT64_local-use_/48_metadata_with_nonzero_suffix
-=== RUN   TestIPClassification/NAT64_local-use_/56_metadata_with_nonzero_suffix
-=== RUN   TestIPClassification/NAT64_local-use_/64_metadata_with_nonzero_suffix
-=== RUN   TestIPClassification/NAT64_local-use_/96_public
-=== RUN   TestIPClassification/NAT64_local-use_/48_public
-=== RUN   TestIPClassification/NAT64_local-use_/56_public
-=== RUN   TestIPClassification/NAT64_local-use_with_nonzero_reserved_byte
-=== RUN   TestIPClassification/shared_address_space_low
-=== RUN   TestIPClassification/shared_address_space_high
-=== RUN   TestIPClassification/below_shared_address_space
-=== RUN   TestIPClassification/above_shared_address_space
-=== RUN   TestIPClassification/NAT64_shared_address_space
-=== RUN   TestIPClassification/6to4_shared_address_space
-=== RUN   TestIPClassification/NAT64_public
-=== RUN   TestIPClassification/6to4_public
---- PASS: TestIPClassification (0.00s)
-=== RUN   TestIsCloudMetadata
-=== RUN   TestIsCloudMetadata/fd00:ec2::254
-=== RUN   TestIsCloudMetadata/100.100.100.200
-=== RUN   TestIsCloudMetadata/192.0.0.192
-=== RUN   TestIsCloudMetadata/::ffff:192.0.0.192
-=== RUN   TestIsCloudMetadata/192.0.0.193
-=== RUN   TestIsCloudMetadata/::ffff:100.100.100.200
-=== RUN   TestIsCloudMetadata/64:ff9b::6464:64c8
-=== RUN   TestIsCloudMetadata/fd00:ec2::253
-=== RUN   TestIsCloudMetadata/fd12:3456::1
-=== RUN   TestIsCloudMetadata/100.100.100.201
-=== RUN   TestIsCloudMetadata/8.8.8.8
---- PASS: TestIsCloudMetadata (0.00s)
-=== RUN   TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata
---- PASS: TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata (0.00s)
-PASS
-ok  	github.com/obot-platform/obot/pkg/safehttp	0.004s
+$ go test -count=1 ./pkg/safehttp
+ok  	github.com/obot-platform/obot/pkg/safehttp	2.400s
 
-### go test ./pkg/mcp -run 'TestValidateRemoteMCPURLBlocksSharedAddressSpace|TestResourceMetadataURLsRejectHTTPSDowngrade' -v
+$ go test -count=1 ./pkg/mcp -run 'TestValidateRemoteMCPURLBlocksSharedAddressSpace|TestResourceMetadataURLsRejectHTTPSDowngrade' -v
 === RUN   TestValidateRemoteMCPURLBlocksSharedAddressSpace
 --- PASS: TestValidateRemoteMCPURLBlocksSharedAddressSpace (0.00s)
 === RUN   TestResourceMetadataURLsRejectHTTPSDowngrade
 --- PASS: TestResourceMetadataURLsRejectHTTPSDowngrade (0.00s)
 PASS
-ok  	github.com/obot-platform/obot/pkg/mcp	0.055s
+ok  	github.com/obot-platform/obot/pkg/mcp	0.040s
 
-### regression: go test ./pkg/safehttp
-ok  	github.com/obot-platform/obot/pkg/safehttp	(cached)
-### regression: go test ./pkg/mcp -run 'TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient'
-ok  	github.com/obot-platform/obot/pkg/mcp	(cached)
+$ go test -count=1 ./pkg/mcp -run 'TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient'
+ok  	github.com/obot-platform/obot/pkg/mcp	2.160s
+
+$ go test -count=1 ./pkg/safehttp -run 'TestIPClassification|TestIsCloudMetadata|TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata' -v
+--- PASS: TestIPClassification (0.00s)
+--- PASS: TestIsCloudMetadata (0.00s)
+--- PASS: TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata (0.00s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/safehttp	0.004s
