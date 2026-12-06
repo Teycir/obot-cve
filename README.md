@@ -1,4 +1,4 @@
-# obot-cve — OBT-SSRF-02 proof pack (v2.1)
+# obot-cve — OBT-SSRF-02 proof pack (v2.2)
 
 CVE/disclosure pack for a confirmed SSRF egress-guard bypass in
 [obot-platform/obot](https://github.com/obot-platform/obot): RFC 6598 shared
@@ -49,8 +49,11 @@ Verified against `obot-platform/obot` @
 
 | ID | Vulnerability | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 6.8 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end; not submitted |
-| — | Same vector with `PR:L` if remote-MCP registration is broadly granted | High | 7.7 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | Conditional |
+| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 6.8 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end (Scenario B); not submitted |
+
+Two scenarios share the root cause. **Scenario A** is blind reachability.
+**Scenario B** is the non-blind DCR read and is the scored one. Both require
+`admin` or `owner` in the default rules; no lower-privilege variant is claimed.
 
 ## The bug, simply
 
@@ -68,13 +71,14 @@ routes into such a network, the bypass exposes otherwise restricted services.
 ## Attack path
 
 ```text
-Administrator or instance owner registers remote MCP server
+Scenario A — blind (admin or instance owner)
+  -> registers remote MCP server
   -> URL http://100.64.x.y:<port> (or hostname resolving there)
   -> ValidateRemoteMCPURL: IsLoopback=false, IsPrivate=false, IsLinkLocal=false
   -> safehttp dialer: BlockPrivateIP -> IsPrivate=false -> allowed
   -> Obot connects: MCP initialize, OAuth metadata discovery, DCR
 
-non-blind variant (confirmed):
+Scenario B — non-blind, scored (same admin/owner principal):
   -> attacker's public authorization-server metadata names
      registration_endpoint = http://100.64.x.y:<port>/internal
   -> that user starts the OAuth debugger for the server
@@ -113,16 +117,18 @@ Raw results: [version matrix](evidence/version-matrix.txt).
 
 ## Severity
 
-- **Medium 6.8** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`. `PR:H` is
-  verified: the debugger routes are under `/api/mcp-servers/`, which is in
-  `adminAndOwnerRules` (`pkg/api/authz/authz.go:41-55`) and granted only to the
-  `admin` and `owner` groups (`:372-374`). `C:H` is supported by the confirmed
-  handler-level DCR body reflection.
-- **High 7.7** — same vector with `PR:L` if a deployment lets broader users add
-  remote MCP servers.
-- Blind-only (if the body reflection is rejected):
+- **Medium 6.8** — Scenario B: `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`.
+  `PR:H` is verified: the debugger routes are under `/api/mcp-servers/`, which is
+  in `adminAndOwnerRules` (`pkg/api/authz/authz.go:41-55`) and granted only to
+  the `admin` and `owner` groups (`:372-374`). `C:H` is supported by the
+  confirmed handler-level DCR body reflection. `UI:N` because the attacker and
+  the debugger operator are the same principal, calling the endpoint directly;
+  a deployment requiring a second administrator to act would be `UI:R`.
+- Blind-only Scenario A (if the body reflection is rejected):
   `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:L/I:N/A:N` = **4.1 Medium**, the same
   vector as GHSA-r3m3.
+- No `PR:L` score is claimed: no configuration was demonstrated in which a
+  lower-privileged principal can invoke the scored path.
 
 ## What is proven
 
@@ -249,7 +255,7 @@ regression selection all pass with `-count=1`.
 | Engagement dir | `~/BugBounty/obot/20261206/185419` |
 | Generated (UTC) | 2026-12-06 |
 | Scope | Static audit, package-level and end-to-end harness against a controlled listener; no live Obot deployment |
-| Status | FINAL v2.1 — bypass, connection, real-handler DCR body reflection and API serialization confirmed; version scope verified |
+| Status | FINAL v2.2 — bypass, connection, real-handler DCR body reflection and API serialization confirmed; version scope and admin/owner privilege verified |
 | Disclosure | Not submitted |
 
 ## Disclosure status
@@ -263,6 +269,11 @@ MIT — see [LICENSE](LICENSE).
 
 ## Revision history
 
+- **v2.2 (2026-12-06):** documentation-only. Split the finding into Scenario A
+  (blind) and Scenario B (non-blind, scored), reconciled every document to the
+  verified `admin`/`owner` privilege, removed the unvalidated `PR:L` 7.7 score,
+  and stated the `UI:N` rationale (attacker and debugger operator are the same
+  principal). No evidence or patch changes.
 - **v2.1 (2026-12-06):** closed the API-handler evidence gap: a test drives the
   real `RegisterOAuthDebuggerClient` under `DisallowPrivateIPMCP=true`, and a
   second captures the real `Server.Wrap` response. Verified `PR:H` from the authz
@@ -273,7 +284,7 @@ MIT — see [LICENSE](LICENSE).
   explicit GHSA-57qx comparison, corrected Oracle metadata documentation and
   OCI IPv6 coverage, and narrowed the metadata-discovery claim to log exposure.
 - **v2 double-check pass:** recomputed the CVSS vectors (6.8 / 7.7 / 4.1, not
-  5.6 / 7.4), clarified that only the `pkg/safehttp` chokepoint is absent before
-  v0.26.0 (older egress code untested), and verified the public-advisory search
-  claim.
+  5.6 / 7.4; the `PR:L` 7.7 was later withdrawn in v2.2), clarified that only the
+  `pkg/safehttp` chokepoint is absent before v0.26.0 (older egress code untested),
+  and verified the public-advisory search claim.
 - **v1 (2026-12-06):** classifier PoC, duplicate analysis, first hardening patch.
