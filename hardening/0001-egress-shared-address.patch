@@ -1,0 +1,200 @@
+diff --git a/pkg/mcp/egress_hardening_test.go b/pkg/mcp/egress_hardening_test.go
+new file mode 100644
+index 0000000..471cb05
+--- /dev/null
++++ b/pkg/mcp/egress_hardening_test.go
+@@ -0,0 +1,33 @@
++package mcp
++
++import (
++	"context"
++	"testing"
++)
++
++func TestValidateRemoteMCPURLBlocksSharedAddressSpace(t *testing.T) {
++	for _, rawURL := range []string{
++		"http://100.64.0.1:8080/mcp",
++		"http://100.127.255.255/mcp",
++	} {
++		// The default config blocks loopback, private and link-local destinations.
++		if err := ValidateRemoteMCPURL(context.Background(), rawURL, RemoteMCPURLValidationConfig{}); err == nil {
++			t.Errorf("ValidateRemoteMCPURL(%q) = nil, want a blocked-address error", rawURL)
++		}
++	}
++}
++
++func TestResourceMetadataURLsRejectHTTPSDowngrade(t *testing.T) {
++	if _, _, err := oauthResourceMetadataURLs("https://mcp.example.com/mcp", `Bearer resource_metadata="http://169.254.169.254/latest/meta-data/"`); err == nil {
++		t.Fatal("expected an HTTPS server's HTTP resource metadata URL to be rejected")
++	}
++	if _, _, err := oauthResourceMetadataURLs("https://mcp.example.com/mcp", `Bearer resource_metadata="https://user:pass@example.com/meta"`); err == nil {
++		t.Fatal("expected a resource metadata URL with credentials to be rejected")
++	}
++	if _, _, err := oauthResourceMetadataURLs("https://mcp.example.com/mcp", `Bearer resource_metadata="https://auth.example.com/meta"`); err != nil {
++		t.Fatalf("expected a cross-host HTTPS metadata URL to be allowed, got %v", err)
++	}
++	if _, _, err := oauthResourceMetadataURLs("http://127.0.0.1:8080/mcp", `Bearer resource_metadata="http://127.0.0.1:8080/meta"`); err != nil {
++		t.Fatalf("expected an HTTP server's HTTP metadata URL to be allowed, got %v", err)
++	}
++}
+diff --git a/pkg/mcp/oauth.go b/pkg/mcp/oauth.go
+index 3ef7424..15126a9 100644
+--- a/pkg/mcp/oauth.go
++++ b/pkg/mcp/oauth.go
+@@ -664,6 +664,15 @@ func oauthResourceMetadataURLs(baseURL, authenticateHeader string) ([]*url.URL,
+ 		if err != nil {
+ 			return nil, "", fmt.Errorf("failed to parse resource metadata URL: %w", err)
+ 		}
++		// A challenge from the server must not downgrade discovery: an HTTPS MCP server's
++		// metadata URL must be HTTPS too. An HTTP server (development, or reached through a
++		// tunnel) may name an HTTP metadata URL, as before.
++		if parsedURL.Scheme != "https" && !(parsedURL.Scheme == "http" && u.Scheme == "http") {
++			return nil, "", fmt.Errorf("resource metadata URL must use HTTPS when the MCP server does")
++		}
++		if parsedURL.Host == "" || parsedURL.User != nil {
++			return nil, "", fmt.Errorf("resource metadata URL must name a host without credentials")
++		}
+ 		resourceMetadataURLs = []*url.URL{parsedURL}
+ 	}
+ 
+diff --git a/pkg/mcp/oauth_test.go b/pkg/mcp/oauth_test.go
+index 9d805ae..fa791b5 100644
+--- a/pkg/mcp/oauth_test.go
++++ b/pkg/mcp/oauth_test.go
+@@ -1490,7 +1490,10 @@ func TestOAuthDiscoveryRefusesLocalMetadataWithStrictClient(t *testing.T) {
+ 
+ 	header := `Bearer resource_metadata="` + server.URL + `/.well-known/oauth-protected-resource"`
+ 	_, _, err := discoverOAuthMetadata(t.Context(), strictEgressClient, "https://mcp.example.com/mcp", "https://mcp.example.com/mcp", header, "test-client", "https://obot.example.com/callback")
+-	require.ErrorContains(t, err, "blocked loopback IP")
++	// The HTTPS downgrade check refuses this before the dialer sees it; either refusal keeps
++	// the loopback metadata from being fetched.
++	require.Error(t, err)
++	require.True(t, strings.Contains(err.Error(), "blocked loopback IP") || strings.Contains(err.Error(), "must use HTTPS"), "unexpected error: %v", err)
+ }
+ 
+ func TestStorageBackedTokenSourceRetriesSaveAfterRotation(t *testing.T) {
+diff --git a/pkg/safehttp/ip.go b/pkg/safehttp/ip.go
+index c926846..55b47fb 100644
+--- a/pkg/safehttp/ip.go
++++ b/pkg/safehttp/ip.go
+@@ -11,14 +11,20 @@ var (
+ 	sixToFour      = mustParseCIDR("2002::/16")
+ 	teredo         = mustParseCIDR("2001::/32")
+ 	ipv4Compatible = mustParseCIDR("::/96")
++	// sharedAddressSpace is RFC 6598 shared address space, used for carrier NAT,
++	// Tailscale tailnets and some cloud internal services. It is not private to
++	// net.IP.IsPrivate, and is not globally routable either.
++	sharedAddressSpace = mustParseCIDR("100.64.0.0/10")
+ 
+ 	// cloudMetadataIPs are cloud instance metadata services outside the link-local ranges:
+-	// AWS's IPv6 endpoint, which is in the unique local (private) range, and Alibaba Cloud's,
+-	// which is in the shared address space. They are blocked wherever link-local addresses
+-	// are, since they serve the same instance credentials as 169.254.169.254.
++	// AWS's IPv6 endpoint, which is in the unique local (private) range, Alibaba Cloud's,
++	// which is in the shared address space, and Oracle Cloud's, which is in 192.0.0.0/24.
++	// They are blocked wherever link-local addresses are, since they serve the same instance
++	// credentials as 169.254.169.254.
+ 	cloudMetadataIPs = []net.IP{
+ 		net.ParseIP("fd00:ec2::254"),
+ 		net.ParseIP("100.100.100.200"),
++		net.ParseIP("192.0.0.192"),
+ 	}
+ )
+ 
+@@ -37,9 +43,14 @@ func IsLoopback(ip net.IP) bool {
+ 	return ip.IsUnspecified() || anyIP(ip, net.IP.IsLoopback)
+ }
+ 
+-// IsPrivate reports whether ip is a private address or an IPv6 transition address that embeds one.
++// IsPrivate reports whether ip is a private or shared (RFC 6598) address, or an IPv6
++// transition address that embeds one. The shared range 100.64.0.0/10 is not private to
++// net.IP.IsPrivate, but it is not globally routable and is used for carrier NAT, Tailscale
++// peers and some cloud internal services.
+ func IsPrivate(ip net.IP) bool {
+-	return anyIP(ip, net.IP.IsPrivate)
++	return anyIP(ip, func(ip net.IP) bool {
++		return ip.IsPrivate() || sharedAddressSpace.Contains(ip)
++	})
+ }
+ 
+ // IsLinkLocal reports whether ip is a link-local address or an IPv6 transition address that embeds one.
+diff --git a/pkg/safehttp/ip_test.go b/pkg/safehttp/ip_test.go
+index 44cfdc8..23cbe39 100644
+--- a/pkg/safehttp/ip_test.go
++++ b/pkg/safehttp/ip_test.go
+@@ -121,6 +121,34 @@ func TestIPClassification(t *testing.T) {
+ 			name: "NAT64 local-use with nonzero reserved byte",
+ 			ip:   "64:ff9b:1:a9fe:ffa9:fe00::",
+ 		},
++		{
++			name:    "shared address space low",
++			ip:      "100.64.0.1",
++			private: true,
++		},
++		{
++			name:    "shared address space high",
++			ip:      "100.127.255.255",
++			private: true,
++		},
++		{
++			name: "below shared address space",
++			ip:   "100.63.255.255",
++		},
++		{
++			name: "above shared address space",
++			ip:   "100.128.0.0",
++		},
++		{
++			name:    "NAT64 shared address space",
++			ip:      "64:ff9b::6440:1",
++			private: true,
++		},
++		{
++			name:    "6to4 shared address space",
++			ip:      "2002:6440:1::",
++			private: true,
++		},
+ 		{
+ 			name: "NAT64 public",
+ 			ip:   "64:ff9b::808:808",
+@@ -164,6 +192,9 @@ func TestIsCloudMetadata(t *testing.T) {
+ 	}{
+ 		{ip: "fd00:ec2::254", want: true},
+ 		{ip: "100.100.100.200", want: true},
++		{ip: "192.0.0.192", want: true},
++		{ip: "::ffff:192.0.0.192", want: true},
++		{ip: "192.0.0.193"},
+ 		{ip: "::ffff:100.100.100.200", want: true},
+ 		{ip: "64:ff9b::6464:64c8", want: true},
+ 		{ip: "fd00:ec2::253"},
+@@ -193,3 +224,30 @@ func TestBlockLinkLocalBlocksCloudMetadata(t *testing.T) {
+ 		t.Errorf("expected another unique local address to be allowed, got %v", err)
+ 	}
+ }
++
++func TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata(t *testing.T) {
++	opts := Options{BlockLoopback: true, BlockPrivateIP: true, BlockLinkLocal: true}
++
++	for _, u := range []string{
++		"http://100.64.0.1:8080/",
++		"http://100.127.255.255/",
++		"http://[64:ff9b::6440:1]/",
++		"http://[2002:6440:1::]/",
++	} {
++		var blocked *BlockedAddressError
++		if err := ValidateURL(t.Context(), u, opts); !errors.As(err, &blocked) {
++			t.Errorf("%s: expected a blocked address, got %v", u, err)
++		}
++	}
++
++	var blocked *BlockedAddressError
++	if err := ValidateURL(t.Context(), "http://192.0.0.192/opc/v1/instance/", opts); !errors.As(err, &blocked) || blocked.Reason != "cloud metadata" {
++		t.Errorf("expected Oracle metadata to be blocked as cloud metadata, got %v", err)
++	}
++
++	for _, u := range []string{"http://8.8.8.8/", "http://100.63.255.255/", "http://100.128.0.0/"} {
++		if err := ValidateURL(t.Context(), u, opts); err != nil {
++			t.Errorf("%s: expected to be allowed, got %v", u, err)
++		}
++	}
++}

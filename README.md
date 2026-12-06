@@ -190,3 +190,21 @@ verbatim (`pkg/mcp/oauth.go:663-667`), with no scheme or host restriction. That
 gives an attacker an arbitrary internal URL and path for the guarded fetch,
 rather than only the well-known discovery paths. It widens OBT-SSRF-02 but does
 not escape the address classifier.
+
+## Hardening patch
+
+[`hardening/0001-egress-shared-address.patch`](hardening/0001-egress-shared-address.patch)
+applies cleanly to `ab950ea6` (verified with `git apply --check`). It closes the
+finding and the metadata-URL widening:
+
+- `pkg/safehttp/ip.go`: `IsPrivate` also matches RFC 6598 `100.64.0.0/10`
+  (including NAT64/6to4/Teredo embeddings), and `192.0.0.192` (Oracle Cloud
+  IMDS) joins `cloudMetadataIPs`.
+- `pkg/mcp/oauth.go`: a challenge's `resource_metadata` URL may not downgrade
+  HTTPS to HTTP, and may not carry credentials or an empty host.
+- New tests in `pkg/safehttp/ip_test.go` and `pkg/mcp/egress_hardening_test.go`.
+
+Proof: [`evidence/hardening-test-output.txt`](evidence/hardening-test-output.txt).
+`go test ./pkg/safehttp` passes, the new `pkg/mcp` tests pass, and the
+OAuth/discovery regression selection (`TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient`)
+passes. See [`hardening/README.md`](hardening/README.md) for apply instructions.
