@@ -1,4 +1,4 @@
-# obot-cve — OBT-SSRF-02 proof pack (v2.2)
+# obot-cve — OBT-SSRF-02 proof pack (v2.3)
 
 CVE/disclosure pack for a confirmed SSRF egress-guard bypass in
 [obot-platform/obot](https://github.com/obot-platform/obot): RFC 6598 shared
@@ -312,6 +312,10 @@ MIT — see [LICENSE](LICENSE).
 
 ## Revision history
 
+- **v2.3 (2026-12-06):** post-submission snapshot. Records the VulnCheck
+  reference (`3e258073-b466-489e-a8e1-b75df939d105`), adds the up-front
+  "Why this is not a duplicate" section, and sets the repository topics. No
+  evidence or patch changes.
 - **v2.2 (2026-12-06):** documentation-only. Split the finding into Scenario A
   (blind) and Scenario B (non-blind, scored), reconciled every document to the
   verified `admin`/`owner` privilege, removed the unvalidated `PR:L` 7.7 score,
