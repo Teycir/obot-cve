@@ -1,4 +1,4 @@
-# obot-cve — OBT-SSRF-02 proof pack (v2)
+# obot-cve — OBT-SSRF-02 proof pack (v2.1)
 
 CVE/disclosure pack for a confirmed SSRF egress-guard bypass in
 [obot-platform/obot](https://github.com/obot-platform/obot): RFC 6598 shared
@@ -10,9 +10,9 @@ Verified against `obot-platform/obot` @
 `ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04), Go 1.27.4.
 
 > Status: **CONFIRMED** — address bypass, a real connection to a controlled
-> `100.64.0.1` listener, and an internal response body returned through the
-> OAuth debugger API. Not yet reported upstream. See
-> [Disclosure status](#disclosure-status).
+> `100.64.0.1` listener, the real OAuth debugger handler returning the internal
+> response body, and the real API wrapper writing it as HTTP 500. Not yet
+> reported upstream. See [Disclosure status](#disclosure-status).
 
 ## Contents
 
@@ -42,6 +42,7 @@ Verified against `obot-platform/obot` @
 | 2026-12-06 | Version matrix: `pkg/safehttp` chokepoint absent through v0.25.0 (older egress code not tested); vulnerable v0.26.0, v0.26.3, v0.27.0 and `ab950ea6` | [matrix](evidence/version-matrix.txt) |
 | 2026-12-06 | Duplicate-scope check against obot advisories/issues | [duplicate analysis](#duplicate-analysis) |
 | 2026-12-06 | Hardening patch v2 verified; same e2e calls refused before connecting | [hardening output](evidence/hardening-test-output.txt) · [hardened run](evidence/e2e-hardened.txt) |
+| 2026-12-06 | API-handler proof: the real `RegisterOAuthDebuggerClient` makes the POST under `DisallowPrivateIPMCP=true`, and `Server.Wrap` writes the internal body as HTTP 500 | [handler run + serializer](evidence/api-handler-e2e.txt) · [handler test](pocs/oauth_debugger_api_test.go) · [serializer test](pocs/server_error_serialization_test.go) |
 | — | Upstream report not yet submitted | [contact log](disclosure/contact-log.md) |
 
 ## Vulnerabilities found
@@ -67,7 +68,7 @@ routes into such a network, the bypass exposes otherwise restricted services.
 ## Attack path
 
 ```text
-Power User registers remote MCP server
+Administrator or instance owner registers remote MCP server
   -> URL http://100.64.x.y:<port> (or hostname resolving there)
   -> ValidateRemoteMCPURL: IsLoopback=false, IsPrivate=false, IsLinkLocal=false
   -> safehttp dialer: BlockPrivateIP -> IsPrivate=false -> allowed
@@ -76,7 +77,7 @@ Power User registers remote MCP server
 non-blind variant (confirmed):
   -> attacker's public authorization-server metadata names
      registration_endpoint = http://100.64.x.y:<port>/internal
-  -> Power User starts the OAuth debugger for that server
+  -> that user starts the OAuth debugger for the server
   -> Obot POSTs to the internal endpoint through the guarded client
   -> internal 5xx body is returned in the API error (server.go:519-535)
 ```
@@ -84,12 +85,13 @@ non-blind variant (confirmed):
 ## Potential harm
 
 - **Confidentiality (confirmed):** internal non-2xx response bodies are returned
-  to the authenticated attacker through the OAuth debugger's DCR error. The
-  internal metadata-discovery body is also embedded in the controller error
-  (`pkg/mcp/oauth.go:1162-1166`), which is logged rather than returned.
+  to the authenticated administrator/owner through the OAuth debugger's DCR
+  error. The internal metadata-discovery body is also embedded in the controller
+  error (`pkg/mcp/oauth.go:1162-1166`), which is logged rather than returned.
 - **Blind SSRF:** arbitrary `100.64/10` host/port reachability, repeatable.
-- **Integrity:** the DCR POST carries an attacker-controlled JSON body and can
-  reach state-changing internal endpoints that do not check content type.
+- **No integrity claim:** the internal POST body is Obot's generated client
+  registration document, not an arbitrary attacker-chosen payload. The
+  destination is attacker-chosen; the body is not.
 - **Scope:** defeats an explicit, default-on control
   (`DisallowPrivateIPMCP=true`) in deployments that route `100.64/10`
   internally (Tailscale is the common self-hosted case).
@@ -111,9 +113,11 @@ Raw results: [version matrix](evidence/version-matrix.txt).
 
 ## Severity
 
-- **Medium 6.8** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`
-  (Power User, matching Obot's prior SSRF advisories). `C:H` is supported by the
-  confirmed DCR body reflection.
+- **Medium 6.8** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`. `PR:H` is
+  verified: the debugger routes are under `/api/mcp-servers/`, which is in
+  `adminAndOwnerRules` (`pkg/api/authz/authz.go:41-55`) and granted only to the
+  `admin` and `owner` groups (`:372-374`). `C:H` is supported by the confirmed
+  handler-level DCR body reflection.
 - **High 7.7** — same vector with `PR:L` if a deployment lets broader users add
   remote MCP servers.
 - Blind-only (if the body reflection is rejected):
@@ -126,14 +130,15 @@ Raw results: [version matrix](evidence/version-matrix.txt).
 |---|---|---|
 | Address classification | `pocs/cgnat_bypass_test.go` | `100.64.0.1` and `100.127.255.254` allowed; `10.0.0.1` and metadata blocked |
 | Real outbound connection | `pocs/egress_proof_test.go`, listener on `100.64.0.1` | 1 hit on the controlled listener through `strictEgressClient` |
-| Attacker-readable body | Same test, DCR path + API serialization | Internal body `OBT-SSRF-02-INTERNAL-BODY-9f3c7a` returned in the registration error, which `server.go:519-535` writes to the API response |
+| Attacker-readable body | `pocs/egress_proof_test.go`, DCR path | Internal body `OBT-SSRF-02-INTERNAL-BODY-9f3c7a` returned in the registration error |
+| Real handler + API response | `pocs/oauth_debugger_api_test.go` + `pocs/server_error_serialization_test.go` | The real handler POSTs to `100.64.0.1` under `DisallowPrivateIPMCP=true` and returns the body; the real `Server.Wrap` writes it as HTTP 500 |
 | Version scope | `evidence/version-matrix.txt` | `pkg/safehttp` chokepoint absent ≤ v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0, `ab950ea6` |
 | Fix effectiveness | `evidence/e2e-hardened.txt` | Same calls refused before connecting; 0 hits |
 
-Not proven: a live Obot deployment with a real Tailscale peer, and any specific
-response-size limit. No live deployment was built; the harness calls the
-production guarded client and OAuth functions directly, and the API
-serialization is shown by source.
+Not proven: a live Obot deployment with a real HTTP API request and a real
+Tailscale peer, and any specific response-size limit. No live deployment was
+built; the handler runs in-process with the production egress policy, and the
+API serialization is exercised separately through the real server wrapper.
 
 ## Duplicate analysis
 
@@ -160,10 +165,13 @@ separate incomplete fix.
 - `pocs/cgnat_bypass_test.go` — classifier PoC (drop into `pkg/safehttp/`)
 - `pocs/cgnat_check.go` — standalone `net.IP` classifier check
 - `pocs/egress_proof_test.go` — end-to-end PoC (drop into `pkg/mcp/`)
+- `pocs/oauth_debugger_api_test.go` — real OAuth debugger handler PoC (drop into `pkg/api/handlers/`)
+- `pocs/server_error_serialization_test.go` — API error-body capture (drop into `pkg/api/server/`)
 - `pocs/README.md` — PoC run instructions
 - `evidence/poc-output.txt` — classifier test output
 - `evidence/e2e-vulnerable.txt` — end-to-end vulnerable run
 - `evidence/e2e-hardened.txt` — same calls against the patched tree
+- `evidence/api-handler-e2e.txt` — real handler + serializer runs (vulnerable and hardened)
 - `evidence/version-matrix.txt` — release-by-release results
 - `evidence/hardening-test-output.txt` — fresh `-count=1` patch verification
 - `evidence/source_snippets.txt` — line-numbered vulnerable code and API sink
@@ -194,6 +202,19 @@ ip addr del 100.64.0.1/32 dev lo
 ```
 
 Expected: both tests report a listener hit and the internal body in the error.
+
+Real handler and API response:
+
+```bash
+cp /path/to/obot-cve/pocs/oauth_debugger_api_test.go pkg/api/handlers/
+cp /path/to/obot-cve/pocs/server_error_serialization_test.go pkg/api/server/
+ip addr add 100.64.0.1/32 dev lo
+OBOT_E2E_MODE=vulnerable GOTOOLCHAIN=go1.27.4 \
+  go test -count=1 -v ./pkg/api/handlers -run TestE2EOAuthDebuggerSharedAddress
+GOTOOLCHAIN=go1.27.4 go test -count=1 -v ./pkg/api/server -run TestServerWrapSerializesDebuggerErrorBody
+ip addr del 100.64.0.1/32 dev lo
+```
+
 Apply the patch and run `OBOT_E2E_MODE=hardened ... -run TestE2EHardenedSharedAddress`
 to see the calls refused before connecting.
 
@@ -228,7 +249,7 @@ regression selection all pass with `-count=1`.
 | Engagement dir | `~/BugBounty/obot/20261206/185419` |
 | Generated (UTC) | 2026-12-06 |
 | Scope | Static audit, package-level and end-to-end harness against a controlled listener; no live Obot deployment |
-| Status | FINAL v2 — bypass, connection and DCR body reflection confirmed; version scope verified |
+| Status | FINAL v2.1 — bypass, connection, real-handler DCR body reflection and API serialization confirmed; version scope verified |
 | Disclosure | Not submitted |
 
 ## Disclosure status
@@ -242,6 +263,11 @@ MIT — see [LICENSE](LICENSE).
 
 ## Revision history
 
+- **v2.1 (2026-12-06):** closed the API-handler evidence gap: a test drives the
+  real `RegisterOAuthDebuggerClient` under `DisallowPrivateIPMCP=true`, and a
+  second captures the real `Server.Wrap` response. Verified `PR:H` from the authz
+  rules (`admin`/`owner`), removed the arbitrary-POST/integrity claim, and
+  documented the attacker-influenced metadata chain and Obot-generated payload.
 - **v2 (2026-12-06):** added the end-to-end proof (real `100.64.0.1` listener,
   body reflection, API serialization), the v0.26.0–v0.27.0 version matrix,
   explicit GHSA-57qx comparison, corrected Oracle metadata documentation and

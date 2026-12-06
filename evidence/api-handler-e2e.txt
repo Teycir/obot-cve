@@ -1,0 +1,30 @@
+OBT-SSRF-02 API-handler end-to-end proof
+repo: https://github.com/obot-platform/obot
+commit: ab950ea6ee95748c640a97f0e4adeea7f9e9a024
+go: go version go1.27.4 linux/amd64
+policy: DisallowPrivateIPMCP=true (production default)
+listener: 100.64.0.1/32 on lo
+
+$ OBOT_E2E_MODE=vulnerable go test -count=1 -v ./pkg/api/handlers -run TestE2EOAuthDebuggerSharedAddressVulnerable
+=== RUN   TestE2EOAuthDebuggerSharedAddressVulnerable
+2026/12/06 21:10:52 WARN failed to update mcp server status error="mcpservers.obot.obot.ai \"ms1egress\" not found"
+    oauth_debugger_egress_e2e_test.go:214: handler error: failed to register OAuth client: unexpected status 500: OBT-SSRF-02-INTERNAL-BODY-9f3c7a
+    oauth_debugger_egress_e2e_test.go:215: POST 100.64.0.1:38451/register body: {"redirect_uris":["https://obot.example.com/oauth/mcp/callback"],"token_endpoint_auth_method":"client_secret_basic","grant_types":["authorization_code"],"response_types":["code"],"client_name":"Obot MCP OAuth Debugger"}
+--- PASS: TestE2EOAuthDebuggerSharedAddressVulnerable (0.08s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/api/handlers	0.165s
+$ go test -count=1 -v ./pkg/api/server -run TestServerWrapSerializesDebuggerErrorBody
+=== RUN   TestServerWrapSerializesDebuggerErrorBody
+2026/12/06 21:10:54 ERROR Error handling request path=/api/skills error="failed to register OAuth client: unexpected status 500: OBT-SSRF-02-INTERNAL-BODY-9f3c7a"
+--- PASS: TestServerWrapSerializesDebuggerErrorBody (0.00s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/api/server	0.037s
+
+Patched tree: hardening/0001-egress-shared-address.patch applied to ab950ea
+$ OBOT_E2E_MODE=hardened go test -count=1 -v ./pkg/api/handlers -run TestE2EOAuthDebuggerSharedAddressHardened
+=== RUN   TestE2EOAuthDebuggerSharedAddressHardened
+2026/12/06 21:10:58 WARN failed to update mcp server status error="mcpservers.obot.obot.ai \"ms1egress\" not found"
+    oauth_debugger_egress_e2e_test.go:238: refused before connecting: failed to register OAuth client: Post "http://100.64.0.1:44825/register": address 100.64.0.1 resolves to blocked private IP 100.64.0.1
+--- PASS: TestE2EOAuthDebuggerSharedAddressHardened (0.09s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/api/handlers	0.160s
