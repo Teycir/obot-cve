@@ -11,8 +11,6 @@ b45c47f9644a9c11dd9cc502b360d0a6e4ebc7a7d35a89c283a5c3b481a5a876  ./evidence/eng
 ec041e63abe300869203e3b9979af1e52a430aa13fca42adde8e969dcb661eeb  ./evidence/environment.txt
 5dbae7f6806795dc3fab797c49edc3eeb2755476c2aa2440eecdec8d58736c52  ./evidence/hardening-test-output.txt
 f0fe070f9224b3b966d1208ebe4f325fc6eb00a18bb53637f5c99b693f67b437  ./evidence/poc-output.txt
-11b2aaadc39a8feeb27b510336e83f3566bfa2857c1daf124c75bdb32853d9e3  ./evidence/release-v1-zip.sha256.txt
-66bfb9be5905eac2778fd1dfbcf10d39d5fbc463605de3a889b4ff03acd6327e  ./evidence/release-v2-zip.sha256.txt
 438cfa20c68d6193204f5db33d96c591d3a9dfd9d1c1713c5abf6239363959f2  ./evidence/source_snippets.txt
 3e924ee32823537e242ff8f7a1610c0b97535eb102d66922d885326dcfae63eb  ./evidence/version-matrix.txt
 e04a63bfc31f3d95716a56cff542053beea58889fdc6d6b3cea96085be25020c  ./.gitignore
