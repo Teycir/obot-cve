@@ -182,3 +182,11 @@ made. See [`disclosure/contact-log.md`](disclosure/contact-log.md).
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Addendum — attacker-chosen metadata URL (2026-12-06)
+
+`resource_metadata` in the MCP server's `WWW-Authenticate` challenge is used
+verbatim (`pkg/mcp/oauth.go:663-667`), with no scheme or host restriction. That
+gives an attacker an arbitrary internal URL and path for the guarded fetch,
+rather than only the well-known discovery paths. It widens OBT-SSRF-02 but does
+not escape the address classifier.
