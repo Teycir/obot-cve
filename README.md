@@ -11,8 +11,9 @@ Verified against `obot-platform/obot` @
 
 > Status: **CONFIRMED** — address bypass, a real connection to a controlled
 > `100.64.0.1` listener, the real OAuth debugger handler returning the internal
-> response body, and the real API wrapper writing it as HTTP 500. Not yet
-> reported upstream. See [Disclosure status](#disclosure-status).
+> response body, and the real API wrapper writing it as HTTP 500. Submitted to
+> VulnCheck, which handles vendor contact. See
+> [Disclosure status](#disclosure-status).
 
 ## Contents
 
@@ -43,13 +44,13 @@ Verified against `obot-platform/obot` @
 | 2026-12-06 | Duplicate-scope check against obot advisories/issues | [duplicate analysis](#duplicate-analysis) |
 | 2026-12-06 | Hardening patch v2 verified; same e2e calls refused before connecting | [hardening output](evidence/hardening-test-output.txt) · [hardened run](evidence/e2e-hardened.txt) |
 | 2026-12-06 | API-handler proof: the real `RegisterOAuthDebuggerClient` makes the POST under `DisallowPrivateIPMCP=true`, and `Server.Wrap` writes the internal body as HTTP 500 | [handler run + serializer](evidence/api-handler-e2e.txt) · [handler test](pocs/oauth_debugger_api_test.go) · [serializer test](pocs/server_error_serialization_test.go) |
-| — | Upstream report not yet submitted | [contact log](disclosure/contact-log.md) |
+| 2026-12-06 20:31 | Submitted to VulnCheck under reference `3e258073-b466-489e-a8e1-b75df939d105`; VulnCheck handles vendor contact | [contact log](disclosure/contact-log.md) |
 
 ## Vulnerabilities found
 
 | ID | Vulnerability | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 6.8 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end (Scenario B); not submitted |
+| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 6.8 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end (Scenario B); submitted to VulnCheck |
 
 Two scenarios share the root cause. **Scenario A** is blind reachability.
 **Scenario B** is the non-blind DCR read and is the scored one. Both require
@@ -183,7 +184,7 @@ separate incomplete fix.
 - `evidence/source_snippets.txt` — line-numbered vulnerable code and API sink
 - `evidence/engagement-sha256.txt` — hashes from the engagement dir
 - `hardening/` — patch and apply instructions
-- `disclosure/contact-log.md` — authoritative contact log (empty: not submitted)
+- `disclosure/contact-log.md` — submission reference and status
 - `submission/` — VulnCheck/MITRE staging (not yet used)
 
 ## Reproduce
@@ -256,12 +257,14 @@ regression selection all pass with `-count=1`.
 | Generated (UTC) | 2026-12-06 |
 | Scope | Static audit, package-level and end-to-end harness against a controlled listener; no live Obot deployment |
 | Status | FINAL v2.2 — bypass, connection, real-handler DCR body reflection and API serialization confirmed; version scope and admin/owner privilege verified |
-| Disclosure | Not submitted |
+| Disclosure | Submitted to VulnCheck 2026-12-06 (ref `3e258073-b466-489e-a8e1-b75df939d105`) |
 
 ## Disclosure status
 
-Not submitted. The finding is disclosure-ready; upstream contact has not been
-made. See [`disclosure/contact-log.md`](disclosure/contact-log.md).
+Submitted to VulnCheck on 2026-12-06 (reference
+`3e258073-b466-489e-a8e1-b75df939d105`), which handles contact with the vendor.
+No direct vendor contact was made. See
+[`disclosure/contact-log.md`](disclosure/contact-log.md).
 
 ## License
 

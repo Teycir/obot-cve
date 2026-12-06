@@ -1,13 +1,20 @@
 # Disclosure contact log — OBT-SSRF-02
 
-Status: **not submitted**. No vendor contact has been made for this finding.
+Status: **submitted to VulnCheck** on 2026-12-06T20:31Z. VulnCheck acts as the
+CNA and handles contact with the vendor; the reporter has made no direct vendor
+contact.
 
 | UTC | Direction | Channel | Reference | Note |
 |---|---|---|---|---|
-| — | — | — | — | Pending decision to submit |
+| 2026-12-06T20:31Z | outbound | VulnCheck submission | `3e258073-b466-489e-a8e1-b75df939d105` | Submitted for CNA handling; VulnCheck owns vendor contact. |
+| — | — | Vendor (via VulnCheck) | — | Pending VulnCheck |
 
 ## Watch items
 
-- GHSA-r3m3-5rmh-h3fm / PR #8216: check whether upstream extends the advisory to
-  RFC 6598 before submitting (would make this a variant of a published advisory).
-- Confirm the disclosure channel in `obot-platform/obot` SECURITY.md.
+- Track the submission under reference `3e258073-b466-489e-a8e1-b75df939d105`.
+- Package is public: <https://github.com/Teycir/obot-cve> (tag `v2.2`, archive
+  hash in `evidence/release-v2.2-zip.sha256.txt`).
+- GHSA-r3m3-5rmh-h3fm / PR #8216: if upstream extends that advisory to RFC 6598,
+  this becomes an incomplete-fix variant; tell VulnCheck.
+- If VulnCheck asks for a live-deployment reproduction, note that the package
+  validates production code in-process, not a running instance.
