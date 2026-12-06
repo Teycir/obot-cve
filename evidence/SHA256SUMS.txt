@@ -1,4 +1,4 @@
-39adb1a8e7e750919a03be4bd385cf11a2dbae3324cc003275746d548ae3ba1f  ./cve-submission/advisory.md
+20cc665cbba24c651eeab72babc94d51085055eaa1e57ebe613c4bafc6782cdb  ./cve-submission/advisory.md
 04b875306f88d01ade014405285c53875225d77c60088313699c67f44adf1298  ./cve-submission/attacker-cost.md
 b7820ddf7575b7defde59035a6a5dc341d0c10fa54c90a9d8f53eb14ff62d889  ./cve-submission/attack-path-simple.md
 629a4ccc007884d4949aab82ed70a2bd13469f3d115a9e510eb5a8bb5e73221d  ./cve-submission/MANIFEST.txt
@@ -12,6 +12,7 @@ ec041e63abe300869203e3b9979af1e52a430aa13fca42adde8e969dcb661eeb  ./evidence/env
 5dbae7f6806795dc3fab797c49edc3eeb2755476c2aa2440eecdec8d58736c52  ./evidence/hardening-test-output.txt
 f0fe070f9224b3b966d1208ebe4f325fc6eb00a18bb53637f5c99b693f67b437  ./evidence/poc-output.txt
 11b2aaadc39a8feeb27b510336e83f3566bfa2857c1daf124c75bdb32853d9e3  ./evidence/release-v1-zip.sha256.txt
+66bfb9be5905eac2778fd1dfbcf10d39d5fbc463605de3a889b4ff03acd6327e  ./evidence/release-v2-zip.sha256.txt
 438cfa20c68d6193204f5db33d96c591d3a9dfd9d1c1713c5abf6239363959f2  ./evidence/source_snippets.txt
 3e924ee32823537e242ff8f7a1610c0b97535eb102d66922d885326dcfae63eb  ./evidence/version-matrix.txt
 e04a63bfc31f3d95716a56cff542053beea58889fdc6d6b3cea96085be25020c  ./.gitignore
