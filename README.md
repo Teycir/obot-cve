@@ -15,8 +15,48 @@ Verified against `obot-platform/obot` @
 > VulnCheck, which handles vendor contact. See
 > [Disclosure status](#disclosure-status).
 
+## Why this is not a duplicate
+
+Obot has already published two SSRF advisories, both fixed in v0.27.0, and this
+finding reproduces **on v0.27.0**. Duplicate classification is therefore the main
+risk to this report, and the distinctions are stated before anything else:
+
+- **A different root cause, not another enumerated form.** GHSA-r3m3-5rmh-h3fm
+  fixed specific address forms (unspecified, IPv6 transition, registry icon
+  fetch). The classifier still does not treat the RFC 6598 special-purpose range
+  `100.64.0.0/10` as non-public; that is a missing *class*, not a form the
+  advisory listed. Nothing in that fix adds a shared-address check.
+- **It survives the release that fixed both advisories.** The same request is
+  reproduced on v0.26.0, v0.26.3 and **v0.27.0**, and on `ab950ea6`
+  ([version matrix](evidence/version-matrix.txt)). An advisory that was fixed in
+  v0.27.0 cannot cover behavior that still works in v0.27.0.
+- **A different sink and a stronger impact.** GHSA-r3m3's demonstrated impact
+  was blind (`C:L`, 4.1). This report has a non-blind read: the internal
+  endpoint's response body is returned through the OAuth debugger and written
+  into the HTTP 500 response (`C:H`, 6.8).
+- **A different fix.** The patch changes one classifier predicate
+  (`safehttp.IsPrivate`), not an OAuth endpoint or client. Accepting it is
+  accepting a separate bug.
+- **GHSA-57qx-69p6-3w3g is further away still.** Its fix guarded the OAuth token
+  client. This path uses the shared egress guard for metadata discovery and
+  dynamic client registration, which that fix did not change.
+
+| | GHSA-r3m3 (4.1) | GHSA-57qx (7.6) | This report (6.8) |
+|---|---|---|---|
+| Root cause | enumerated address forms | unguarded token client | `100.64.0.0/10` not classified non-public |
+| Fixed in | v0.27.0 | v0.27.0 | not fixed (patch supplied) |
+| Works on v0.27.0 | no | no | **yes, proven** |
+| Disclosure | blind (registry fetch) | error-body via token endpoint | non-blind DCR body via debugger API |
+
+If a maintainer still considers part of this covered, the correct resolution is
+a cross-referenced variant, not a duplicate: the distinct predicate and the
+v0.27.0 reproduction are the basis for that. The full comparison, including why
+releases before v0.26.0 are neither claimed vulnerable nor declared unaffected,
+is in [Duplicate analysis](#duplicate-analysis).
+
 ## Contents
 
+- [Why this is not a duplicate](#why-this-is-not-a-duplicate)
 - [Timeline](#timeline)
 - [Vulnerabilities found](#vulnerabilities-found)
 - [The bug, simply](#the-bug-simply)
