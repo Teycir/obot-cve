@@ -1,7 +1,7 @@
 249bb419026bcd2a78ad408d3f979ccfdb9c2331491098c0921d5500fb8f0a13  ./cve-submission/advisory.md
 8b38c8bec44c0f5b0a8b4bf501a007a5ef098bb9a4abc018ae9336136c6c27dd  ./cve-submission/attacker-cost.md
 6e7fbadce975bcbe8a78f6f23b95a752346b820fe58c97b7ed23030b6e800889  ./cve-submission/attack-path-simple.md
-ac81e51c7183d242beb99f4997d20e08572c73e32860f08f89fa39c1f681c13f  ./cve-submission/MANIFEST.txt
+4b982bdb6b92ad90a182ce4195ed56e0e9535ee81c6962a1aeeee71752c61093  ./cve-submission/MANIFEST.txt
 c4a2e672787600ded3042cb5135e533811c919a531f5112d7bd05e12c8808230  ./cve-submission/pocs/cgnat_bypass_test.go
 88480e220a032b4dc8af73070baaa05d58a4322ff1ba495c12ebec2273c5403e  ./cve-submission/range-verification.txt
 d9ea790a8d3aa43dc26b97a9a235d04624c410e2dc5b8fd1eab6e0ee0115e7d4  ./disclosure/contact-log.md
@@ -26,3 +26,4 @@ d251f3dc08c6a6b997464ccd70164e0ad7751d6b51d812f54986b5b8f3b274dd  ./pocs/egress_
 07e65f6c3df4a65ee08d129a69157ff61b8a780a7430f7fefba2bdeaf4f3a590  ./pocs/server_error_serialization_test.go
 2f54f3cd596a90f4fd3395163e138a5933ccbb720dfd3ae1d0e266b6624806a6  ./README.md
 e414a1c02d8b36f70163dedf3e2e7baaeadce4129f7581748d8d6676cb39a70f  ./submission/README.md
+03370f240427d3c6d2b1f4ce93a424392277f3630832005128b914d5c6521e03  ./submission/vulncheck/affected-software.md
