@@ -1,0 +1,9 @@
+$ go test -run TestCGNATBypass -v ./pkg/safehttp
+=== RUN   TestCGNATBypass
+    cgnat_bypass_test.go:17: http://100.64.0.1/             err=<nil>
+    cgnat_bypass_test.go:17: http://100.127.255.254/        err=<nil>
+    cgnat_bypass_test.go:17: http://10.0.0.1/               err=address 10.0.0.1 resolves to blocked private IP 10.0.0.1
+    cgnat_bypass_test.go:17: http://100.100.100.200/        err=address 100.100.100.200 resolves to blocked cloud metadata IP 100.100.100.200
+--- PASS: TestCGNATBypass (0.00s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/safehttp	0.003s

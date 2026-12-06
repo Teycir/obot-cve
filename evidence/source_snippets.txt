@@ -1,0 +1,255 @@
+=== pkg/safehttp/ip.go (classification) ===
+     1	package safehttp
+     2	
+     3	import (
+     4		"net"
+     5		"slices"
+     6	)
+     7	
+     8	var (
+     9		nat64WellKnown = mustParseCIDR("64:ff9b::/96")
+    10		nat64LocalUse  = mustParseCIDR("64:ff9b:1::/48")
+    11		sixToFour      = mustParseCIDR("2002::/16")
+    12		teredo         = mustParseCIDR("2001::/32")
+    13		ipv4Compatible = mustParseCIDR("::/96")
+    14	
+    15		// cloudMetadataIPs are cloud instance metadata services outside the link-local ranges:
+    16		// AWS's IPv6 endpoint, which is in the unique local (private) range, and Alibaba Cloud's,
+    17		// which is in the shared address space. They are blocked wherever link-local addresses
+    18		// are, since they serve the same instance credentials as 169.254.169.254.
+    19		cloudMetadataIPs = []net.IP{
+    20			net.ParseIP("fd00:ec2::254"),
+    21			net.ParseIP("100.100.100.200"),
+    22		}
+    23	)
+    24	
+    25	func mustParseCIDR(s string) *net.IPNet {
+    26		_, n, err := net.ParseCIDR(s)
+    27		if err != nil {
+    28			panic(err)
+    29		}
+    30		return n
+    31	}
+    32	
+    33	// IsLoopback reports whether ip is a loopback address, the unspecified address (which
+    34	// connects to the local host), or an IPv6 transition address that embeds a loopback address.
+    35	// An embedded 0.0.0.0 does not count: a translator would deliver it to its own host, not ours.
+    36	func IsLoopback(ip net.IP) bool {
+    37		return ip.IsUnspecified() || anyIP(ip, net.IP.IsLoopback)
+    38	}
+    39	
+    40	// IsPrivate reports whether ip is a private address or an IPv6 transition address that embeds one.
+    41	func IsPrivate(ip net.IP) bool {
+    42		return anyIP(ip, net.IP.IsPrivate)
+    43	}
+    44	
+    45	// IsLinkLocal reports whether ip is a link-local address or an IPv6 transition address that embeds one.
+    46	func IsLinkLocal(ip net.IP) bool {
+    47		return anyIP(ip, func(ip net.IP) bool { return ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() })
+    48	}
+    49	
+    50	// IsCloudMetadata reports whether ip is a cloud instance metadata address outside the
+    51	// link-local ranges, or an IPv6 transition address that embeds one.
+    52	func IsCloudMetadata(ip net.IP) bool {
+    53		return anyIP(ip, func(ip net.IP) bool {
+    54			return slices.ContainsFunc(cloudMetadataIPs, ip.Equal)
+    55		})
+    56	}
+    57	
+    58	func anyIP(ip net.IP, check func(net.IP) bool) bool {
+    59		return check(ip) || slices.ContainsFunc(embeddedIPv4(ip), check)
+    60	}
+    61	
+    62	// embeddedIPv4 returns the IPv4 addresses carried inside IPv6 transition addresses
+    63	// (NAT64, 6to4, Teredo and IPv4-compatible), which some networks route to the embedded address.
+    64	func embeddedIPv4(ip net.IP) []net.IP {
+    65		if ip.To4() != nil {
+    66			return nil
+    67		}
+    68		ip16 := ip.To16()
+    69		if ip16 == nil {
+    70			return nil
+    71		}
+    72	
+    73		switch {
+    74		case nat64WellKnown.Contains(ip16):
+    75			return []net.IP{net.IPv4(ip16[12], ip16[13], ip16[14], ip16[15])}
+    76		case nat64LocalUse.Contains(ip16):
+    77			return nat64LocalUseIPv4(ip16)
+    78		case sixToFour.Contains(ip16):
+    79			return []net.IP{net.IPv4(ip16[2], ip16[3], ip16[4], ip16[5])}
+    80		case teredo.Contains(ip16):
+
+=== pkg/safehttp/client.go (blockedReason / dialer check) ===
+249-	}
+250-
+251-	for _, ip := range ips {
+252:		if reason := d.blockedReason(ip); reason != "" {
+253-			return nil, &BlockedAddressError{Host: host, Reason: reason, IP: ip}
+254-		}
+255-	}
+256-	return ips, nil
+257-}
+258-
+259-func (d *safeDialer) isAllowed(host, port string) bool {
+260-	host = normalizeHost(host)
+261-	for _, entry := range d.allowList {
+262-		if entry.port != "" && entry.port != port {
+263-			continue
+264-		}
+265-		if entry.suffix {
+266-			if strings.HasSuffix(host, entry.host) && host != entry.host {
+267-				return true
+268-			}
+269-			continue
+270-		}
+271-		if host == entry.host {
+272-			return true
+273-		}
+274-	}
+275-	return false
+276-}
+277-
+278-func (d *safeDialer) lookup(ctx context.Context, host string) ([]net.IP, error) {
+279-	if ip := net.ParseIP(host); ip != nil {
+280-		return []net.IP{ip}, nil
+281-	}
+282-
+--
+295-	return ips, nil
+296-}
+297-
+298:func (d *safeDialer) blockedReason(ip net.IP) string {
+299-	// Dialing an unspecified address can reach a listener on the local host.
+300-	if d.blockLoopback && ip.IsUnspecified() {
+301-		return "unspecified"
+302-	}
+303-	if d.blockLoopback && IsLoopback(ip) {
+304-		return "loopback"
+305-	}
+306-	if d.blockPrivateIP && IsPrivate(ip) {
+307-		return "private"
+308-	}
+309-	if d.blockLinkLocal && IsLinkLocal(ip) {
+310-		return "link-local"
+311-	}
+312-	if d.blockLinkLocal && IsCloudMetadata(ip) {
+313-		return "cloud metadata"
+314-	}
+315-	return ""
+316-}
+317-
+318-// proxyAddresses returns the host:port addresses of the proxies cfg configures.
+319-func proxyAddresses(cfg *httpproxy.Config) map[string]bool {
+320-	result := map[string]bool{}
+321-	for _, raw := range []string{cfg.HTTPProxy, cfg.HTTPSProxy} {
+322-		if raw == "" {
+323-			continue
+324-		}
+325-		u, err := url.Parse(raw)
+326-		if err != nil || u.Host == "" {
+327-			// A proxy given without a scheme is an HTTP proxy, as httpproxy reads it.
+328-			if u, err = url.Parse("http://" + raw); err != nil {
+
+=== pkg/mcp/manager.go:474-513 (ValidateRemoteMCPURL) ===
+   472			return nil
+   473		}
+   474		if config.AllowLocalhostMCP && config.AllowPrivateIPMCP && config.AllowLinkLocalMCP {
+   475			return nil
+   476		}
+   477	
+   478		u, err := url.Parse(rawURL)
+   479		if err != nil {
+   480			return fmt.Errorf("failed to parse MCP server URL: %w", err)
+   481		}
+   482	
+   483		hostname := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+   484		if !config.AllowLocalhostMCP && (hostname == "localhost" || strings.HasSuffix(hostname, ".localhost")) {
+   485			return fmt.Errorf("MCP server URL must not be a localhost URL: %s", rawURL)
+   486		}
+   487	
+   488		// LookupHost handles literal IP addresses and hostnames consistently.
+   489		addrs, err := net.DefaultResolver.LookupHost(ctx, hostname)
+   490		if err != nil {
+   491			return fmt.Errorf("failed to resolve MCP server URL hostname: %w", err)
+   492		}
+   493	
+   494		for _, addr := range addrs {
+   495			// Drop any IPv6 zone (fe80::1%eth0), which net.ParseIP rejects, so scoped literals are still classified.
+   496			addr, _, _ = strings.Cut(addr, "%")
+   497			ip := net.ParseIP(addr)
+   498			if ip == nil {
+   499				continue
+   500			}
+   501	
+   502			if !config.AllowLocalhostMCP && safehttp.IsLoopback(ip) {
+   503				return fmt.Errorf("MCP server URL must not be a localhost URL: %s", rawURL)
+   504			}
+   505			if !config.AllowPrivateIPMCP && safehttp.IsPrivate(ip) {
+   506				return fmt.Errorf("MCP server URL must not resolve to a private IP address: %s", rawURL)
+   507			}
+   508			if !config.AllowLinkLocalMCP && safehttp.IsLinkLocal(ip) {
+   509				return fmt.Errorf("MCP server URL must not resolve to a link-local address: %s", rawURL)
+   510			}
+   511		}
+   512	
+   513		return nil
+   514	}
+   515	
+   516	func serverID(server ServerConfig) string {
+
+=== pkg/mcp/oauth.go:1140-1175 (metadata fetch error reflects body) ===
+  1140		return authorizationServerMetadataContent, metadataURL, authorizationServerMetadataJSON, true, nil
+  1141	}
+  1142	
+  1143	func getOAuthMetadataJSON(ctx context.Context, client *http.Client, metadataURL string) (json.RawMessage, bool, error) {
+  1144		req, err := http.NewRequestWithContext(ctx, http.MethodGet, metadataURL, nil)
+  1145		if err != nil {
+  1146			return nil, false, err
+  1147		}
+  1148		req.Header.Set("Accept", "application/json")
+  1149	
+  1150		resp, err := client.Do(req)
+  1151		if err != nil {
+  1152			return nil, false, err
+  1153		}
+  1154		defer resp.Body.Close()
+  1155	
+  1156		if resp.StatusCode >= http.StatusBadRequest && resp.StatusCode < http.StatusInternalServerError {
+  1157			// 400-level error means that the endpoint is not present or not accessible, which is not an error for our purposes, but log it for debugging.
+  1158			body, _ := io.ReadAll(resp.Body)
+  1159			// Only the host: the path and query may come from a vMCP's fixed configuration.
+  1160			slog.Debug("metadata endpoint did not return 200 OK", "host", urlHost(metadataURL), "status_code", resp.StatusCode, "response_body", string(body))
+  1161			return nil, false, nil
+  1162		} else if resp.StatusCode >= http.StatusInternalServerError {
+  1163			// 500-level error means that the endpoint is present but there is a problem with it, which is an error for our purposes.
+  1164			// Limit the amount of body we read here to avoid potential issues with very large error responses.
+  1165			body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024*1024))
+  1166			return nil, false, fmt.Errorf("metadata endpoint returned server error: %d - %s", resp.StatusCode, string(body))
+  1167		}
+  1168	
+  1169		metadata, err := io.ReadAll(resp.Body)
+  1170		if err != nil {
+  1171			return nil, false, err
+  1172		}
+  1173		if !json.Valid(metadata) {
+  1174			return nil, false, fmt.Errorf("invalid JSON metadata")
+  1175		}
+
+=== pkg/mcp/oauth.go:800-815 (DCR error reflects body) ===
+   800		req.Header.Set("Content-Type", "application/json")
+   801		req.Header.Set("Accept", "application/json")
+   802	
+   803		resp, err := client.Do(req)
+   804		if err != nil {
+   805			return clientRegistrationResponse{}, fmt.Errorf("failed to register client: %w", err)
+   806		}
+   807		defer resp.Body.Close()
+   808	
+   809		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+   810			body, _ := io.ReadAll(resp.Body)
+   811			return clientRegistrationResponse{}, fmt.Errorf("unexpected status registering client (%d): %s", resp.StatusCode, string(body))
+   812		}
+   813	
+   814		clientInfo, err := parseClientRegistrationResponse(resp.Body)
+   815		if err != nil {

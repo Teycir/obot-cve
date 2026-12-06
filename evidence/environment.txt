@@ -1,0 +1,7 @@
+Target: obot-platform/obot
+Commit: ab950ea6ee95748c640a97f0e4adeea7f9e9a024 (2026-12-04)
+Go: go version go1.22.2 linux/amd64
+Host: Linux teycir-G5-KF5 6.14.0-37-generic #37~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Nov 20 10:25:38 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+Date (UTC): 2026-12-06T19:08:44Z
+Test command: go test -run TestCGNATBypass -v ./pkg/safehttp
+Result: CGNAT 100.64.0.1 and 100.127.255.254 allowed; 10.0.0.1 and 100.100.100.200 blocked.
