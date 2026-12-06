@@ -253,3 +253,61 @@
    813	
    814		clientInfo, err := parseClientRegistrationResponse(resp.Body)
    815		if err != nil {
+
+===== API sink for the attacker-readable body (added 2026-12-06, v2) =====
+--- pkg/api/handlers/mcp_oauth_debugger.go:88-90 (registration error returned) ---
+    84			httpClient, err := m.mcpSessionManager.OAuthClientForServer(serverConfig)
+    85			if err != nil {
+    86				return err
+    87			}
+    88			registered, err = registerOAuthDebuggerClient(req.Context(), httpClient, authServer.RegistrationEndpoint, registration)
+    89			if err != nil {
+    90				return err
+    91			}
+    92	
+--- pkg/api/handlers/mcp_oauth_debugger.go:289-312 (non-2xx body read and formatted) ---
+   289	func registerOAuthDebuggerClient(ctx context.Context, httpClient *http.Client, registrationEndpoint string, registration mcp.ClientRegistrationMetadata) (types.OAuthClient, error) {
+   290		b, err := json.Marshal(registration)
+   291		if err != nil {
+   292			return types.OAuthClient{}, err
+   293		}
+   294	
+   295		request, err := http.NewRequestWithContext(ctx, http.MethodPost, registrationEndpoint, bytes.NewReader(b))
+   296		if err != nil {
+   297			return types.OAuthClient{}, err
+   298		}
+   299		request.Header.Set("Content-Type", "application/json")
+   300		request.Header.Set("Accept", "application/json")
+   301	
+   302		response, err := httpClient.Do(request)
+   303		if err != nil {
+   304			return types.OAuthClient{}, fmt.Errorf("failed to register OAuth client: %w", err)
+   305		}
+   306		defer response.Body.Close()
+   307	
+   308		if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusCreated {
+   309			body, _ := io.ReadAll(io.LimitReader(response.Body, 1024*1024))
+   310			return types.OAuthClient{}, fmt.Errorf("failed to register OAuth client: unexpected status %d: %s", response.StatusCode, string(body))
+   311		}
+   312	
+   313		var registered types.OAuthClient
+   314		if err := json.NewDecoder(response.Body).Decode(&registered); err != nil {
+--- pkg/api/server/server.go:519-535 (handler error becomes the HTTP response) ---
+   519			writeError := httpError
+   520			if isSCIM {
+   521				writeError = func(w http.ResponseWriter, message string, code int) {
+   522					scim.WriteError(w, code, message)
+   523				}
+   524			}
+   525			if withReasons := (*api.ErrHTTPWithReasons)(nil); errors.As(err, &withReasons) && !isSCIM && !llm.IsProxyPath(req.URL.Path) {
+   526				api.WriteErrorWithReasons(rw, withReasons)
+   527				shouldLogError = withReasons.Code == http.StatusInternalServerError
+   528			} else if errHTTP := (*types.ErrHTTP)(nil); errors.As(err, &errHTTP) {
+   529				writeError(rw, errHTTP.Message, errHTTP.Code)
+   530				shouldLogError = errHTTP.Code == http.StatusInternalServerError
+   531			} else if errStatus := (*apierrors.StatusError)(nil); errors.As(err, &errStatus) {
+   532				writeError(rw, errStatus.Error(), int(errStatus.ErrStatus.Code))
+   533				shouldLogError = errStatus.ErrStatus.Code == http.StatusInternalServerError
+   534			} else if err != nil {
+   535				writeError(rw, err.Error(), http.StatusInternalServerError)
+   536				shouldLogError = true

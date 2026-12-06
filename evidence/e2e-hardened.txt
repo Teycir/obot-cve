@@ -1,0 +1,11 @@
+OBT-SSRF-02 end-to-end proof — hardened tree
+commit: ab950ea6ee95748c640a97f0e4adeea7f9e9a024 + hardening/0001-egress-shared-address.patch
+go: go version go1.27.4 linux/amd64
+command: OBOT_E2E_MODE=hardened go test -count=1 -v ./pkg/mcp -run TestE2EHardenedSharedAddress
+
+=== RUN   TestE2EHardenedSharedAddress
+2026/12/06 20:43:46 INFO fetching protected resource metadata host=100.64.0.1:34221
+    egress_e2e_test.go:97: refused before connecting: failed to get protected resource metadata: Get "http://100.64.0.1:34221/meta": address 100.64.0.1 resolves to blocked private IP 100.64.0.1
+--- PASS: TestE2EHardenedSharedAddress (0.00s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/mcp	0.039s

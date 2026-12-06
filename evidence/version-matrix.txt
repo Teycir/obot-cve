@@ -1,0 +1,48 @@
+OBT-SSRF-02 affected-version matrix
+Generated: 2026-12-06T19:45Z
+Toolchain: go version go1.27.4 linux/amd64
+Probe: safehttp.NewClient{BlockLoopback,BlockPrivateIP,BlockLinkLocal}; GET http://100.64.0.1:1/ (bypass) and http://10.0.0.1:1/ (control).
+"blocked=false" for 100.64.0.1 means the guard allowed shared space.
+
+=== v0.22.1 (352570eb2a812e0e54419ba518949acdb3d8b315) ===
+pkg/safehttp: absent — egress chokepoint did not exist in this release
+
+=== v0.25.0 (dc91589078db1128cac09867b530d93957b528c2) ===
+pkg/safehttp: absent — egress chokepoint did not exist in this release
+
+=== v0.26.0 (2d2aaca9dc9b26777f8a2d213e0e1ec47f47508e) ===
+pkg/safehttp: pkg/safehttp/client.go pkg/safehttp/client_test.go 
+      cgnat_matrix_test.go:19: http://100.64.0.1:1/         blocked=false err=Get "http://100.64.0.1:1/": context deadline exceeded
+      cgnat_matrix_test.go:19: http://10.0.0.1:1/           blocked=true err=Get "http://10.0.0.1:1/": address 10.0.0.1 resolves to blocked private IP 10.0.0.1
+  --- PASS: TestCGNATDial (3.00s)
+  ok  	github.com/obot-platform/obot/pkg/safehttp	3.005s
+
+=== v0.26.3 (9324ea6d4feb4fac0febd95774c309e8a66b0e62) ===
+pkg/safehttp: pkg/safehttp/client.go pkg/safehttp/client_test.go 
+      cgnat_matrix_test.go:19: http://100.64.0.1:1/         blocked=false err=Get "http://100.64.0.1:1/": context deadline exceeded
+      cgnat_matrix_test.go:19: http://10.0.0.1:1/           blocked=true err=Get "http://10.0.0.1:1/": address 10.0.0.1 resolves to blocked private IP 10.0.0.1
+  --- PASS: TestCGNATDial (3.00s)
+  ok  	github.com/obot-platform/obot/pkg/safehttp	3.006s
+
+=== v0.27.0 (a6070110d55b67681945f1a34d3f6376f297b0cd) ===
+pkg/safehttp: pkg/safehttp/client.go pkg/safehttp/client_test.go pkg/safehttp/ip.go pkg/safehttp/ip_test.go 
+  func IsPrivate(ip net.IP) bool {
+  	return anyIP(ip, net.IP.IsPrivate)
+  }
+  
+      cgnat_matrix_test.go:19: http://100.64.0.1:1/         blocked=false err=Get "http://100.64.0.1:1/": context deadline exceeded
+      cgnat_matrix_test.go:19: http://10.0.0.1:1/           blocked=true err=Get "http://10.0.0.1:1/": address 10.0.0.1 resolves to blocked private IP 10.0.0.1
+  --- PASS: TestCGNATDial (3.00s)
+  ok  	github.com/obot-platform/obot/pkg/safehttp	3.008s
+
+=== ab950ea6ee95748c640a97f0e4adeea7f9e9a024 (ab950ea6ee95748c640a97f0e4adeea7f9e9a024) ===
+pkg/safehttp: pkg/safehttp/client.go pkg/safehttp/client_test.go pkg/safehttp/ip.go pkg/safehttp/ip_test.go 
+  func IsPrivate(ip net.IP) bool {
+  	return anyIP(ip, net.IP.IsPrivate)
+  }
+  
+      cgnat_matrix_test.go:19: http://100.64.0.1:1/         blocked=false err=Get "http://100.64.0.1:1/": context deadline exceeded
+      cgnat_matrix_test.go:19: http://10.0.0.1:1/           blocked=true err=Get "http://10.0.0.1:1/": address 10.0.0.1 resolves to blocked private IP 10.0.0.1
+  --- PASS: TestCGNATDial (3.00s)
+  ok  	github.com/obot-platform/obot/pkg/safehttp	3.006s
+

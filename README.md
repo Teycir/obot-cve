@@ -1,16 +1,18 @@
-# obot-cve — OBT-SSRF-02 proof pack
+# obot-cve — OBT-SSRF-02 proof pack (v2)
 
 CVE/disclosure pack for a confirmed SSRF egress-guard bypass in
 [obot-platform/obot](https://github.com/obot-platform/obot): RFC 6598 shared
-address space (`100.64.0.0/10`, used by Tailscale and some cloud internal
-networks) is not classified as non-public, so it passes the
-`BlockPrivateIP` guard on remote MCP servers and OAuth discovery.
+address space (`100.64.0.0/10`, the default Tailscale range and CGNAT space) is
+not classified as non-public, so it passes the `BlockPrivateIP` guard on remote
+MCP servers and OAuth discovery.
 
 Verified against `obot-platform/obot` @
-`ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04).
+`ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04), Go 1.27.4.
 
-> Status: **CONFIRMED (runtime PoC)** — not yet reported upstream. This pack is
-> disclosure-ready; see [Disclosure status](#disclosure-status).
+> Status: **CONFIRMED** — address bypass, a real connection to a controlled
+> `100.64.0.1` listener, and an internal response body returned through the
+> OAuth debugger API. Not yet reported upstream. See
+> [Disclosure status](#disclosure-status).
 
 ## Contents
 
@@ -25,6 +27,7 @@ Verified against `obot-platform/obot` @
 - [Duplicate analysis](#duplicate-analysis)
 - [Repo layout](#repo-layout)
 - [Reproduce](#reproduce)
+- [Hardening patch](#hardening-patch)
 - [Report metadata](#report-metadata)
 - [Disclosure status](#disclosure-status)
 - [License](#license)
@@ -35,14 +38,17 @@ Verified against `obot-platform/obot` @
 |---|---|---|
 | 2026-12-06 | Static audit of `pkg/safehttp`, `pkg/mcp/manager.go`, `pkg/mcp/oauth.go` at `ab950ea6` | [source snippets](evidence/source_snippets.txt) |
 | 2026-12-06 | Runtime PoC: `ValidateURL` allows `100.64.0.1` / `100.127.255.254` with all egress blocks enabled | [poc output](evidence/poc-output.txt) · [test](pocs/cgnat_bypass_test.go) |
+| 2026-12-06 | End-to-end: production `strictEgressClient` connects to a listener on `100.64.0.1`; discovery and DCR bodies reflected | [vulnerable run](evidence/e2e-vulnerable.txt) · [test](pocs/egress_proof_test.go) |
+| 2026-12-06 | Version matrix: guard absent through v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0 and `ab950ea6` | [matrix](evidence/version-matrix.txt) |
 | 2026-12-06 | Duplicate-scope check against obot advisories/issues | [duplicate analysis](#duplicate-analysis) |
+| 2026-12-06 | Hardening patch v2 verified; same e2e calls refused before connecting | [hardening output](evidence/hardening-test-output.txt) · [hardened run](evidence/e2e-hardened.txt) |
 | — | Upstream report not yet submitted | [contact log](disclosure/contact-log.md) |
 
 ## Vulnerabilities found
 
 | ID | Vulnerability | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 5.6 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed (runtime PoC); not submitted |
+| OBT-SSRF-02 | SSRF egress-guard bypass via RFC 6598 `100.64.0.0/10` (CGNAT / Tailscale) | Medium | 5.6 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N` | Confirmed end-to-end; not submitted |
 | — | Same vector with `PR:L` if remote-MCP registration is broadly granted | High | 7.4 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | Conditional |
 
 ## The bug, simply
@@ -51,12 +57,12 @@ Obot tries to stop users from pointing a remote MCP server at internal
 addresses. Its checks cover loopback, RFC1918, ULA, link-local, cloud metadata
 and IPv6 transition forms, but not the `100.64.0.0/10` shared range. Go's
 `net.IP.IsPrivate` returns false for that range, and Obot's `IsPrivate` is
-exactly that call. So a URL like `http://100.64.0.1:8080` is accepted even with
-`DisallowPrivateIPMCP=true` (the default), and Obot connects.
+exactly that call. A URL like `http://100.64.0.1:8080` is therefore accepted
+with `DisallowPrivateIPMCP=true` (the default), and Obot connects.
 
-`100.64.0.0/10` is the range Tailscale assigns to tailnet peers and is also used
-for internal shared services by some clouds/carriers — precisely the networks
-the guard is meant to protect.
+`100.64.0.0/10` is reserved shared address space, used by carrier-grade NAT
+networks and overlay networks such as Tailscale. Where the Obot server has
+routes into such a network, the bypass exposes otherwise restricted services.
 
 ## Attack path
 
@@ -65,72 +71,81 @@ Power User registers remote MCP server
   -> URL http://100.64.x.y:<port> (or hostname resolving there)
   -> ValidateRemoteMCPURL: IsLoopback=false, IsPrivate=false, IsLinkLocal=false
   -> safehttp dialer: BlockPrivateIP -> IsPrivate=false -> allowed
-  -> Obot connects: MCP initialize, OAuth metadata discovery/registration
-  -> request reaches Tailscale peer / cloud shared-space service
+  -> Obot connects: MCP initialize, OAuth metadata discovery, DCR
 
-readable variant:
-  -> internal service answers OAuth metadata with 5xx + body
-  -> oauth.go:1162-1166 returns "metadata endpoint returned server error: <code> - <body>"
+non-blind variant (confirmed):
+  -> attacker's public authorization-server metadata names
+     registration_endpoint = http://100.64.x.y:<port>/internal
+  -> Power User starts the OAuth debugger for that server
+  -> Obot POSTs to the internal endpoint through the guarded client
+  -> internal 5xx body is returned in the API error (server.go:519-535)
 ```
 
 ## Potential harm
 
-- **Confidentiality:** blind reachability of `100.64/10` services; non-blind
-  reads where an internal endpoint returns a 5xx body through OAuth metadata
-  discovery (up to 1 MiB) or a non-2xx body through dynamic client registration.
-- **Integrity:** the registration POST can reach an attacker-chosen internal
-  endpoint derived from discovered metadata.
-- **Scope:** defeats an explicit, default-on security control
+- **Confidentiality (confirmed):** internal non-2xx response bodies are returned
+  to the authenticated attacker through the OAuth debugger's DCR error. The
+  internal metadata-discovery body is also embedded in the controller error
+  (`pkg/mcp/oauth.go:1162-1166`), which is logged rather than returned.
+- **Blind SSRF:** arbitrary `100.64/10` host/port reachability, repeatable.
+- **Integrity:** the DCR POST carries an attacker-controlled JSON body and can
+  reach state-changing internal endpoints that do not check content type.
+- **Scope:** defeats an explicit, default-on control
   (`DisallowPrivateIPMCP=true`) in deployments that route `100.64/10`
-  internally (Tailscale is the common case for self-hosted Obot).
-- No cloud metadata access: `100.100.100.200` is explicitly blocked; the impact
-  is internal-network reachability, not IAM credential theft.
+  internally (Tailscale is the common self-hosted case).
+- No cloud metadata access: `100.100.100.200` is explicitly blocked and
+  `169.254.169.254` is link-local; no IAM credential theft is claimed.
 
 ## Affected
 
 - `obot-platform/obot` @ `ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04)
-- All releases carrying the `pkg/safehttp` chokepoint (v0.23.0 onward, including
-  the v0.27.0 hardening in GHSA-r3m3-5rmh-h3fm / PR #8216)
+- `pkg/safehttp` first appears in **v0.26.0**. Confirmed vulnerable:
+  v0.26.0, v0.26.3, v0.27.0, and `ab950ea6`. v0.25.0 and earlier do not contain
+  the package. v0.27.0 is the fix release for GHSA-r3m3-5rmh-h3fm; this gap
+  survives it.
 - Deployments where `100.64.0.0/10` routes to internal services (Tailscale,
-  some cloud shared-space networks). Deployments with no such route are not
-  impacted in practice.
+  CGNAT, overlay networks). Deployments without such a route are not impacted in
+  practice.
+
+Raw results: [version matrix](evidence/version-matrix.txt).
 
 ## Severity
 
 - **Medium 5.6** — `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N`
-  (Power User, matching Obot's prior SSRF advisories)
+  (Power User, matching Obot's prior SSRF advisories). `C:H` is supported by the
+  confirmed DCR body reflection.
 - **High 7.4** — same vector with `PR:L` if a deployment lets broader users add
-  remote MCP servers
-- **4.1** if treated as blind-only (`C:L`), matching GHSA-r3m3-5rmh-h3fm
+  remote MCP servers.
+- Blind-only (if the body reflection is rejected): `C:L`, materially lower. The
+  4.1 previously quoted is GHSA-r3m3's vector, not a computed score for this
+  finding.
 
 ## What is proven
 
-With `Options{BlockLoopback: true, BlockPrivateIP: true, BlockLinkLocal: true}`:
+| Level | Evidence | Result |
+|---|---|---|
+| Address classification | `pocs/cgnat_bypass_test.go` | `100.64.0.1` and `100.127.255.254` allowed; `10.0.0.1` and metadata blocked |
+| Real outbound connection | `pocs/egress_proof_test.go`, listener on `100.64.0.1` | 1 hit on the controlled listener through `strictEgressClient` |
+| Attacker-readable body | Same test, DCR path + API serialization | Internal body `OBT-SSRF-02-INTERNAL-BODY-9f3c7a` returned in the registration error, which `server.go:519-535` writes to the API response |
+| Version scope | `evidence/version-matrix.txt` | Guard absent ≤ v0.25.0; vulnerable v0.26.0, v0.26.3, v0.27.0, `ab950ea6` |
+| Fix effectiveness | `evidence/e2e-hardened.txt` | Same calls refused before connecting; 0 hits |
 
-```text
-http://100.64.0.1/        err=<nil>      # allowed (bug)
-http://100.127.255.254/   err=<nil>      # allowed (bug)
-http://10.0.0.1/          blocked private IP
-http://100.100.100.200/   blocked cloud metadata IP
-```
-
-Standalone classifier check: `net.IP.IsPrivate` is false for `100.64.0.1` and
-`100.127.255.254`, true for `10.0.0.1`.
-
-Not proven: a live end-to-end request to a real Tailscale peer (no live Obot
-deployment was built). The bypass of the guard function Obot calls on every
-path is proven at runtime.
+Not proven: a live Obot deployment with a real Tailscale peer, and any specific
+response-size limit. No live deployment was built; the harness calls the
+production guarded client and OAuth functions directly, and the API
+serialization is shown by source.
 
 ## Duplicate analysis
 
-GHSA-r3m3-5rmh-h3fm ("SSRF protection bypasses", CVSS 4.1) enumerates exactly
-three bypasses: unspecified `0.0.0.0`/`::`, IPv6 transition addresses embedding
-a blocked IPv4, and the unprotected registry icon fetch. `100.64.0.0/10` is not
-mentioned, and PR #8216 adds no shared-address handling. No obot issue/PR
-mentions `100.64` or CGNAT. This is an **incomplete-fix variant**, not a
-described duplicate — though a maintainer may fold it into the existing
-advisory. GHSA-jgh3-fggc-mcpm (the original remote-MCP SSRF) is also distinct:
-it predates the chokepoint and concerns missing validation entirely.
+| Advisory | What it covers | Relationship |
+|---|---|---|
+| GHSA-r3m3-5rmh-h3fm (4.1) | SSRF bypasses: unspecified addresses, IPv6 transition addresses, registry icon fetch; fixed v0.27.0 | Different gap; **survives the fix** (proven at v0.27.0). Incomplete-fix variant. |
+| GHSA-57qx-69p6-3w3g (7.6) | SSRF via OAuth token endpoint: attacker-controlled token endpoint, unrestricted client, error-body disclosure; fixed v0.27.0 | Different root cause and path. That fix guarded the token client; this is a classifier gap in the shared egress guard used by metadata discovery/DCR, still present in v0.27.0. |
+| GHSA-jgh3-fggc-mcpm | Original remote-MCP SSRF: validation missing entirely | Predates `pkg/safehttp`; not applicable to v0.26.0+. |
+
+No obot issue/PR mentions `100.64` or CGNAT. A maintainer may still fold this
+into an existing SSRF advisory; the v0.27.0 survival evidence is the basis for
+treating it as a separate incomplete fix.
 
 ## Repo layout
 
@@ -140,38 +155,78 @@ it predates the chokepoint and concerns missing validation entirely.
 - `cve-submission/attacker-cost.md` — effort/exposure analysis
 - `cve-submission/range-verification.txt` — version scope and test notes
 - `cve-submission/MANIFEST.txt` — submission file list
-- `cve-submission/pocs/` — copies of the PoC
-- `pocs/cgnat_bypass_test.go` — Go test (drop into `pkg/safehttp/`)
+- `pocs/cgnat_bypass_test.go` — classifier PoC (drop into `pkg/safehttp/`)
 - `pocs/cgnat_check.go` — standalone `net.IP` classifier check
-- `evidence/poc-output.txt` — captured test output
-- `evidence/source_snippets.txt` — line-numbered vulnerable code
+- `pocs/egress_proof_test.go` — end-to-end PoC (drop into `pkg/mcp/`)
+- `pocs/README.md` — PoC run instructions
+- `evidence/poc-output.txt` — classifier test output
+- `evidence/e2e-vulnerable.txt` — end-to-end vulnerable run
+- `evidence/e2e-hardened.txt` — same calls against the patched tree
+- `evidence/version-matrix.txt` — release-by-release results
+- `evidence/hardening-test-output.txt` — fresh `-count=1` patch verification
+- `evidence/source_snippets.txt` — line-numbered vulnerable code and API sink
 - `evidence/engagement-sha256.txt` — hashes from the engagement dir
+- `hardening/` — patch and apply instructions
 - `disclosure/contact-log.md` — authoritative contact log (empty: not submitted)
 - `submission/` — VulnCheck/MITRE staging (not yet used)
 
 ## Reproduce
 
+Classifier PoC:
+
 ```bash
 git clone https://github.com/obot-platform/obot.git /tmp/obot
 cd /tmp/obot && git checkout ab950ea6ee95748c640a97f0e4adeea7f9e9a024
 cp /path/to/obot-cve/pocs/cgnat_bypass_test.go pkg/safehttp/
-go test -run TestCGNATBypass -v ./pkg/safehttp
+GOTOOLCHAIN=go1.27.4 go test -run TestCGNATBypass -v ./pkg/safehttp
 ```
 
-Expected: the test passes, logging `err=<nil>` for both `100.64.x` URLs and
-blocked-address errors for the RFC1918 and metadata controls. Remove the test
-file afterwards.
+End-to-end (Linux; the `ip addr` commands run as root):
+
+```bash
+cp /path/to/obot-cve/pocs/egress_proof_test.go pkg/mcp/
+ip addr add 100.64.0.1/32 dev lo
+OBOT_E2E_MODE=vulnerable GOTOOLCHAIN=go1.27.4 \
+  go test -count=1 -v ./pkg/mcp -run TestE2EVulnerable
+ip addr del 100.64.0.1/32 dev lo
+```
+
+Expected: both tests report a listener hit and the internal body in the error.
+Apply the patch and run `OBOT_E2E_MODE=hardened ... -run TestE2EHardenedSharedAddress`
+to see the calls refused before connecting.
+
+## Hardening patch
+
+[`hardening/0001-egress-shared-address.patch`](hardening/0001-egress-shared-address.patch)
+applies cleanly to `ab950ea6`. It closes the finding and the metadata-URL
+widening:
+
+- `pkg/safehttp/ip.go`: `IsPrivate` also matches RFC 6598 `100.64.0.0/10`
+  (including NAT64/6to4/Teredo embeddings). `cloudMetadataIPs` gains the current
+  OCI IPv6 endpoint `fd00:c1::a9fe:a9fe`; `192.0.0.192` is kept and documented as
+  the legacy Oracle Cloud Infrastructure Classic endpoint.
+- `pkg/mcp/oauth.go`: a challenge's `resource_metadata` URL may not downgrade
+  HTTPS to HTTP, and may not carry credentials or an empty host.
+- New tests in `pkg/safehttp/ip_test.go` and `pkg/mcp/egress_hardening_test.go`.
+
+Proof: [`evidence/hardening-test-output.txt`](evidence/hardening-test-output.txt)
+and [`evidence/e2e-hardened.txt`](evidence/e2e-hardened.txt). The full
+`pkg/safehttp` suite, the new `pkg/mcp` tests, and the
+`TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient`
+regression selection all pass with `-count=1`.
 
 ## Report metadata
 
 | Field | Value |
 |---|---|
 | Target | `obot-platform/obot` |
+| Repository | <https://github.com/obot-platform/obot> |
 | Commit | `ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04) |
+| Go | go1.27.4 linux/amd64 (module requires go 1.27) |
 | Engagement dir | `~/BugBounty/obot/20261206/185419` |
 | Generated (UTC) | 2026-12-06 |
-| Scope | Static audit + package-level runtime PoC; no live deployment |
-| Status | FINAL — guard bypass confirmed; end-to-end routing environment-dependent |
+| Scope | Static audit, package-level and end-to-end harness against a controlled listener; no live Obot deployment |
+| Status | FINAL v2 — bypass, connection and DCR body reflection confirmed; version scope verified |
 | Disclosure | Not submitted |
 
 ## Disclosure status
@@ -183,28 +238,10 @@ made. See [`disclosure/contact-log.md`](disclosure/contact-log.md).
 
 MIT — see [LICENSE](LICENSE).
 
-## Addendum — attacker-chosen metadata URL (2026-12-06)
+## Revision history
 
-`resource_metadata` in the MCP server's `WWW-Authenticate` challenge is used
-verbatim (`pkg/mcp/oauth.go:663-667`), with no scheme or host restriction. That
-gives an attacker an arbitrary internal URL and path for the guarded fetch,
-rather than only the well-known discovery paths. It widens OBT-SSRF-02 but does
-not escape the address classifier.
-
-## Hardening patch
-
-[`hardening/0001-egress-shared-address.patch`](hardening/0001-egress-shared-address.patch)
-applies cleanly to `ab950ea6` (verified with `git apply --check`). It closes the
-finding and the metadata-URL widening:
-
-- `pkg/safehttp/ip.go`: `IsPrivate` also matches RFC 6598 `100.64.0.0/10`
-  (including NAT64/6to4/Teredo embeddings), and `192.0.0.192` (Oracle Cloud
-  IMDS) joins `cloudMetadataIPs`.
-- `pkg/mcp/oauth.go`: a challenge's `resource_metadata` URL may not downgrade
-  HTTPS to HTTP, and may not carry credentials or an empty host.
-- New tests in `pkg/safehttp/ip_test.go` and `pkg/mcp/egress_hardening_test.go`.
-
-Proof: [`evidence/hardening-test-output.txt`](evidence/hardening-test-output.txt).
-`go test ./pkg/safehttp` passes, the new `pkg/mcp` tests pass, and the
-OAuth/discovery regression selection (`TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient`)
-passes. See [`hardening/README.md`](hardening/README.md) for apply instructions.
+- **v2 (2026-12-06):** added the end-to-end proof (real `100.64.0.1` listener,
+  body reflection, API serialization), the v0.26.0–v0.27.0 version matrix,
+  explicit GHSA-57qx comparison, corrected Oracle metadata documentation and
+  OCI IPv6 coverage, and narrowed the metadata-discovery claim to log exposure.
+- **v1 (2026-12-06):** classifier PoC, duplicate analysis, first hardening patch.

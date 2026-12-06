@@ -1,7 +1,18 @@
 Target: obot-platform/obot
 Commit: ab950ea6ee95748c640a97f0e4adeea7f9e9a024 (2026-12-04)
-Go: go version go1.22.2 linux/amd64
+Go: go version go1.27.4 linux/amd64 (module requires go 1.27)
 Host: Linux teycir-G5-KF5 6.14.0-37-generic #37~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Nov 20 10:25:38 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
-Date (UTC): 2026-12-06T19:08:44Z
-Test command: go test -run TestCGNATBypass -v ./pkg/safehttp
-Result: CGNAT 100.64.0.1 and 100.127.255.254 allowed; 10.0.0.1 and 100.100.100.200 blocked.
+Date (UTC): 2026-12-06
+
+Classifier PoC:
+  $ GOTOOLCHAIN=go1.27.4 go test -run TestCGNATBypass -v ./pkg/safehttp
+  Result: CGNAT 100.64.0.1 and 100.127.255.254 allowed; 10.0.0.1 and 100.100.100.200 blocked.
+
+End-to-end PoC:
+  Temporary loopback alias 100.64.0.1/32 on lo (added and removed with ip(8) as root).
+  $ OBOT_E2E_MODE=vulnerable GOTOOLCHAIN=go1.27.4 go test -count=1 -v ./pkg/mcp -run TestE2EVulnerable
+  Result: listener reached (1 hit per test); internal body reflected in discovery and DCR errors.
+
+Version matrix:
+  Shallow tag checkouts v0.22.1, v0.25.0, v0.26.0, v0.26.3, v0.27.0 and ab950ea6;
+  probe dials 100.64.0.1:1 and 10.0.0.1:1 through safehttp.NewClient.

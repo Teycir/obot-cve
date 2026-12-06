@@ -1,0 +1,16 @@
+OBT-SSRF-02 end-to-end proof — vulnerable tree
+commit: ab950ea6ee95748c640a97f0e4adeea7f9e9a024
+go: go version go1.27.4 linux/amd64
+listener: 100.64.0.1 (temporary loopback alias), strictEgressClient, BlockPrivateIP=true
+command: OBOT_E2E_MODE=vulnerable go test -count=1 -v ./pkg/mcp -run TestE2EVulnerable
+
+=== RUN   TestE2EVulnerableSharedAddress
+2026/12/06 20:44:15 INFO fetching protected resource metadata host=100.64.0.1:33567
+    egress_e2e_test.go:53: CONNECTED to 100.64.0.1:33567 (1 hit(s)); attacker-visible error: failed to get protected resource metadata: metadata endpoint returned server error: 500 - OBT-SSRF-02-INTERNAL-BODY-9f3c7a
+--- PASS: TestE2EVulnerableSharedAddress (0.00s)
+=== RUN   TestE2EVulnerableRegistration
+2026/12/06 20:44:15 INFO registering oauth client dynamically server=proof-client registration_endpoint=http://100.64.0.1:42565/register
+    egress_e2e_test.go:76: CONNECTED to 100.64.0.1:42565 (1 hit(s)); attacker-visible registration error: unexpected status registering client (500): OBT-SSRF-02-INTERNAL-BODY-9f3c7a
+--- PASS: TestE2EVulnerableRegistration (0.00s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/mcp	0.046s

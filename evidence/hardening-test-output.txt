@@ -1,8 +1,10 @@
-Fresh verification (no test cache) for obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024 with hardening/0001-egress-shared-address.patch
+OBT-SSRF-02 hardening verification — revised patch (Oracle OCI IPv6 coverage)
+Target: obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024
 Go: go version go1.27.4 linux/amd64
+Patch: hardening/0001-egress-shared-address.patch (227 lines)
 
 $ go test -count=1 ./pkg/safehttp
-ok  	github.com/obot-platform/obot/pkg/safehttp	2.400s
+ok  	github.com/obot-platform/obot/pkg/safehttp	2.440s
 
 $ go test -count=1 ./pkg/mcp -run 'TestValidateRemoteMCPURLBlocksSharedAddressSpace|TestResourceMetadataURLsRejectHTTPSDowngrade' -v
 === RUN   TestValidateRemoteMCPURLBlocksSharedAddressSpace
@@ -10,14 +12,43 @@ $ go test -count=1 ./pkg/mcp -run 'TestValidateRemoteMCPURLBlocksSharedAddressSp
 === RUN   TestResourceMetadataURLsRejectHTTPSDowngrade
 --- PASS: TestResourceMetadataURLsRejectHTTPSDowngrade (0.00s)
 PASS
-ok  	github.com/obot-platform/obot/pkg/mcp	0.040s
+ok  	github.com/obot-platform/obot/pkg/mcp	0.042s
 
 $ go test -count=1 ./pkg/mcp -run 'TestOAuth|TestDiscover|TestProtectedResource|TestResourceMetadata|TestClient'
-ok  	github.com/obot-platform/obot/pkg/mcp	2.160s
+ok  	github.com/obot-platform/obot/pkg/mcp	2.142s
 
-$ go test -count=1 ./pkg/safehttp -run 'TestIPClassification|TestIsCloudMetadata|TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata' -v
---- PASS: TestIPClassification (0.00s)
+$ go test -count=1 -v ./pkg/safehttp -run 'TestIsCloudMetadata|TestBlockLinkLocalBlocksCloudMetadata|TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata'
+=== RUN   TestIsCloudMetadata
+=== RUN   TestIsCloudMetadata/fd00:ec2::254
+=== RUN   TestIsCloudMetadata/fd00:c1::a9fe:a9fe
+=== RUN   TestIsCloudMetadata/100.100.100.200
+=== RUN   TestIsCloudMetadata/192.0.0.192
+=== RUN   TestIsCloudMetadata/::ffff:192.0.0.192
+=== RUN   TestIsCloudMetadata/192.0.0.193
+=== RUN   TestIsCloudMetadata/::ffff:100.100.100.200
+=== RUN   TestIsCloudMetadata/64:ff9b::6464:64c8
+=== RUN   TestIsCloudMetadata/fd00:ec2::253
+=== RUN   TestIsCloudMetadata/fd00:c1::a9fe:a9ff
+=== RUN   TestIsCloudMetadata/fd12:3456::1
+=== RUN   TestIsCloudMetadata/100.100.100.201
+=== RUN   TestIsCloudMetadata/8.8.8.8
 --- PASS: TestIsCloudMetadata (0.00s)
+    --- PASS: TestIsCloudMetadata/fd00:ec2::254 (0.00s)
+    --- PASS: TestIsCloudMetadata/fd00:c1::a9fe:a9fe (0.00s)
+    --- PASS: TestIsCloudMetadata/100.100.100.200 (0.00s)
+    --- PASS: TestIsCloudMetadata/192.0.0.192 (0.00s)
+    --- PASS: TestIsCloudMetadata/::ffff:192.0.0.192 (0.00s)
+    --- PASS: TestIsCloudMetadata/192.0.0.193 (0.00s)
+    --- PASS: TestIsCloudMetadata/::ffff:100.100.100.200 (0.00s)
+    --- PASS: TestIsCloudMetadata/64:ff9b::6464:64c8 (0.00s)
+    --- PASS: TestIsCloudMetadata/fd00:ec2::253 (0.00s)
+    --- PASS: TestIsCloudMetadata/fd00:c1::a9fe:a9ff (0.00s)
+    --- PASS: TestIsCloudMetadata/fd12:3456::1 (0.00s)
+    --- PASS: TestIsCloudMetadata/100.100.100.201 (0.00s)
+    --- PASS: TestIsCloudMetadata/8.8.8.8 (0.00s)
+=== RUN   TestBlockLinkLocalBlocksCloudMetadata
+--- PASS: TestBlockLinkLocalBlocksCloudMetadata (0.00s)
+=== RUN   TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata
 --- PASS: TestValidateURLBlocksSharedAddressSpaceAndOCIMetadata (0.00s)
 PASS
 ok  	github.com/obot-platform/obot/pkg/safehttp	0.004s

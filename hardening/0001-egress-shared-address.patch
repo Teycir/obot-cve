@@ -74,10 +74,10 @@ index 9d805ae..fa791b5 100644
  
  func TestStorageBackedTokenSourceRetriesSaveAfterRotation(t *testing.T) {
 diff --git a/pkg/safehttp/ip.go b/pkg/safehttp/ip.go
-index c926846..55b47fb 100644
+index c926846..eff7fdb 100644
 --- a/pkg/safehttp/ip.go
 +++ b/pkg/safehttp/ip.go
-@@ -11,14 +11,20 @@ var (
+@@ -11,14 +11,23 @@ var (
  	sixToFour      = mustParseCIDR("2002::/16")
  	teredo         = mustParseCIDR("2001::/32")
  	ipv4Compatible = mustParseCIDR("::/96")
@@ -90,18 +90,21 @@ index c926846..55b47fb 100644
 -	// AWS's IPv6 endpoint, which is in the unique local (private) range, and Alibaba Cloud's,
 -	// which is in the shared address space. They are blocked wherever link-local addresses
 -	// are, since they serve the same instance credentials as 169.254.169.254.
-+	// AWS's IPv6 endpoint, which is in the unique local (private) range, Alibaba Cloud's,
-+	// which is in the shared address space, and Oracle Cloud's, which is in 192.0.0.0/24.
-+	// They are blocked wherever link-local addresses are, since they serve the same instance
-+	// credentials as 169.254.169.254.
++	// AWS's IPv6 endpoint and Oracle Cloud Infrastructure's IPv6 endpoint, which are in the
++	// unique local (private) range; Alibaba Cloud's, which is in the shared address space;
++	// and Oracle Cloud Infrastructure Classic's legacy endpoint in 192.0.0.0/24. They are
++	// blocked wherever link-local addresses are, since they serve the same instance
++	// credentials as the link-local metadata endpoints (169.254.169.254 and
++	// fd00:c1::a9fe:a9fe for current OCI).
  	cloudMetadataIPs = []net.IP{
  		net.ParseIP("fd00:ec2::254"),
++		net.ParseIP("fd00:c1::a9fe:a9fe"),
  		net.ParseIP("100.100.100.200"),
 +		net.ParseIP("192.0.0.192"),
  	}
  )
  
-@@ -37,9 +43,14 @@ func IsLoopback(ip net.IP) bool {
+@@ -37,9 +46,14 @@ func IsLoopback(ip net.IP) bool {
  	return ip.IsUnspecified() || anyIP(ip, net.IP.IsLoopback)
  }
  
@@ -119,7 +122,7 @@ index c926846..55b47fb 100644
  
  // IsLinkLocal reports whether ip is a link-local address or an IPv6 transition address that embeds one.
 diff --git a/pkg/safehttp/ip_test.go b/pkg/safehttp/ip_test.go
-index 44cfdc8..23cbe39 100644
+index 44cfdc8..7b6b0ea 100644
 --- a/pkg/safehttp/ip_test.go
 +++ b/pkg/safehttp/ip_test.go
 @@ -121,6 +121,34 @@ func TestIPClassification(t *testing.T) {
@@ -157,9 +160,11 @@ index 44cfdc8..23cbe39 100644
  		{
  			name: "NAT64 public",
  			ip:   "64:ff9b::808:808",
-@@ -164,6 +192,9 @@ func TestIsCloudMetadata(t *testing.T) {
+@@ -163,10 +191,15 @@ func TestIsCloudMetadata(t *testing.T) {
+ 		want bool
  	}{
  		{ip: "fd00:ec2::254", want: true},
++		{ip: "fd00:c1::a9fe:a9fe", want: true},
  		{ip: "100.100.100.200", want: true},
 +		{ip: "192.0.0.192", want: true},
 +		{ip: "::ffff:192.0.0.192", want: true},
@@ -167,7 +172,24 @@ index 44cfdc8..23cbe39 100644
  		{ip: "::ffff:100.100.100.200", want: true},
  		{ip: "64:ff9b::6464:64c8", want: true},
  		{ip: "fd00:ec2::253"},
-@@ -193,3 +224,30 @@ func TestBlockLinkLocalBlocksCloudMetadata(t *testing.T) {
++		{ip: "fd00:c1::a9fe:a9ff"},
+ 		{ip: "fd12:3456::1"},
+ 		{ip: "100.100.100.201"},
+ 		{ip: "8.8.8.8"},
+@@ -181,7 +214,11 @@ func TestIsCloudMetadata(t *testing.T) {
+ }
+ 
+ func TestBlockLinkLocalBlocksCloudMetadata(t *testing.T) {
+-	for _, u := range []string{"http://[fd00:ec2::254]/latest/meta-data", "http://100.100.100.200/latest/meta-data"} {
++	for _, u := range []string{
++		"http://[fd00:ec2::254]/latest/meta-data",
++		"http://[fd00:c1::a9fe:a9fe]/opc/v2/instance/",
++		"http://100.100.100.200/latest/meta-data",
++	} {
+ 		err := ValidateURL(t.Context(), u, Options{BlockLinkLocal: true})
+ 		var blocked *BlockedAddressError
+ 		if !errors.As(err, &blocked) || blocked.Reason != "cloud metadata" {
+@@ -193,3 +230,35 @@ func TestBlockLinkLocalBlocksCloudMetadata(t *testing.T) {
  		t.Errorf("expected another unique local address to be allowed, got %v", err)
  	}
  }
@@ -189,7 +211,12 @@ index 44cfdc8..23cbe39 100644
 +
 +	var blocked *BlockedAddressError
 +	if err := ValidateURL(t.Context(), "http://192.0.0.192/opc/v1/instance/", opts); !errors.As(err, &blocked) || blocked.Reason != "cloud metadata" {
-+		t.Errorf("expected Oracle metadata to be blocked as cloud metadata, got %v", err)
++		t.Errorf("expected legacy Oracle Cloud metadata to be blocked as cloud metadata, got %v", err)
++	}
++	// The OCI IPv6 endpoint is also unique-local, so the private check catches it under opts;
++	// assert the dedicated metadata rule with only link-local blocking enabled.
++	if err := ValidateURL(t.Context(), "http://[fd00:c1::a9fe:a9fe]/opc/v2/instance/", Options{BlockLinkLocal: true}); !errors.As(err, &blocked) || blocked.Reason != "cloud metadata" {
++		t.Errorf("expected current OCI IPv6 metadata to be blocked as cloud metadata, got %v", err)
 +	}
 +
 +	for _, u := range []string{"http://8.8.8.8/", "http://100.63.255.255/", "http://100.128.0.0/"} {
