@@ -1,4 +1,4 @@
-dc5bd3a0fbad6e67224b8de4a6302790bcab6ff45c5d381f7e13c1dc0f10a542  ./cve-submission/advisory.md
+efa4e1649a626bdc8867583cd6d398dd496437cb40d133107d30fe377a1a2f1e  ./cve-submission/advisory.md
 8b38c8bec44c0f5b0a8b4bf501a007a5ef098bb9a4abc018ae9336136c6c27dd  ./cve-submission/attacker-cost.md
 6e7fbadce975bcbe8a78f6f23b95a752346b820fe58c97b7ed23030b6e800889  ./cve-submission/attack-path-simple.md
 4b982bdb6b92ad90a182ce4195ed56e0e9535ee81c6962a1aeeee71752c61093  ./cve-submission/MANIFEST.txt
