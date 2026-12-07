@@ -1,0 +1,61 @@
+{
+  "schema": "cve-repo-advisory/1",
+  "repo": "Teycir/obot-cve",
+  "as_of": "2026-12-07",
+  "source_of_truth": "This repository's own files. Null means not recorded here; never infer or invent values.",
+  "title": "obot: SSRF egress-guard bypass via RFC 6598 100.64.0.0/10 (OBT-SSRF-02)",
+  "product": {
+    "name": "obot-platform/obot (@ ab950ea6ee95748c640a97f0e4adeea7f9e9a024, 2026-12-04, Go 1.27.4)",
+    "upstream": "https://github.com/obot-platform/obot"
+  },
+  "summary": "RFC 6598 shared address space (100.64.0.0/10, the default Tailscale range and CGNAT space) is not classified as non-public, so it passes the `BlockPrivateIP` guard on remote MCP servers and OAuth discovery.",
+  "affected": "obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024",
+  "fix_status": "Not recorded in README",
+  "cwe": [],
+  "findings": [
+    {
+      "id": "OBT-SSRF-02",
+      "title": "SSRF egress-guard bypass via RFC 6598 100.64.0.0/10",
+      "severity": "Medium",
+      "cvss_version": "3.1",
+      "cvss_score": 6.8,
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N",
+      "cwe": [],
+      "cve": null,
+      "status": "Confirmed end-to-end (Scenario B); submitted to VulnCheck",
+      "note": "README gives 4.1 Medium for the blind-only Scenario A"
+    }
+  ],
+  "cve": {
+    "ids": [],
+    "status": "No CVE ID recorded in this repo's files"
+  },
+  "related_cves": [],
+  "disclosure": "Submitted to VulnCheck 2026-12-06 20:31 under reference 3e258073-b466-489e-a8e1-b75df939d105; VulnCheck handles vendor contact",
+  "status": "Submitted to VulnCheck 2026-12-06; no CVE ID recorded.",
+  "notes": [
+    "README calls this pack v2.3."
+  ],
+  "files": {
+    "readme": "README.md",
+    "reports": [],
+    "status_records": [],
+    "poc": [
+      "pocs/"
+    ],
+    "evidence": [
+      "evidence/"
+    ],
+    "submission": [
+      "cve-submission/",
+      "submission/"
+    ],
+    "disclosure": [
+      "disclosure/"
+    ],
+    "assigned_cve_records": [],
+    "checksums": [
+      "evidence/SHA256SUMS.txt"
+    ]
+  }
+}
