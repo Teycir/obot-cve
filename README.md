@@ -15,6 +15,17 @@ Verified against `obot-platform/obot` @
 > VulnCheck, which handles vendor contact. See
 > [Disclosure status](#disclosure-status).
 
+> **Update (2026-12-20) — authoritative supplement:** see
+> [`submission/vulncheck-v0291-poweruser/README.md`](submission/vulncheck-v0291-poweruser/README.md).
+> A live v0.29.1 run shows that a **Power User** (no Admin/Owner) can trigger
+> the response-returning SSRF. The supplement also records a hardened-build
+> control and a separate-container reproduction. Statements in this historical
+> v2.3 snapshot that say both scenarios require Admin/Owner, that no live Obot
+> deployment was tested, or that the OAuth debugger path is primary are
+> superseded by the supplement. The recorded 6.8 score is kept provisional
+> pending CNA review. Detailed chronology:
+> [`submission/vulncheck-v0291-poweruser/TIMELINE.md`](submission/vulncheck-v0291-poweruser/TIMELINE.md).
+
 ## Why this is not a duplicate
 
 Obot has already published two SSRF advisories, both fixed in v0.27.0, and this
@@ -312,6 +323,11 @@ MIT — see [LICENSE](LICENSE).
 
 ## Revision history
 
+- **Supplement (2026-12-20):** added the v0.29.1 Power User live proof, the
+  hardened-build control, the separate-container reproduction, and a
+  consolidated timeline under `submission/vulncheck-v0291-poweruser/`. This
+  root README keeps its historical v2.3 content and adds a pointer notice at
+  the top.
 - **v2.3 (2026-12-06):** post-submission snapshot. Records the VulnCheck
   reference (`3e258073-b466-489e-a8e1-b75df939d105`), adds the up-front
   "Why this is not a duplicate" section, and sets the repository topics. No
