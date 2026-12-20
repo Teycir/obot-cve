@@ -1,0 +1,20 @@
+# OBT-SSRF-02 — timeline after VulnCheck triage
+
+Reference: `3e258073-b466-489e-a8e1-b75df939d105`.
+
+| UTC | Event | Status / evidence |
+|---|---|---|
+| 2026-12-06T20:31Z | Original OBT-SSRF-02 submission sent to VulnCheck | Submitted; VulnCheck handles vendor contact. `disclosure/contact-log.md` |
+| After 2026-12-06 (exact timestamp not recorded) | VulnCheck triage response raised objections: (1) only Admin/Owner could reach the path; (2) prior demo was unit tests on v0.27.0, not live v0.29.1; (3) RFC 6598 route treated as non-default hardening | Answered by this supplement |
+| 2026-12-20T17:49Z | Live v0.29.1 Power User proof captured: Power User (role 128) creates remote MCP entry at `100.64.0.1`, triggers `generate-tool-previews/oauth-url?dryRun=true`, receives listener HTTP 500 body verbatim in HTTP 400 response | `evidence/cgnat-live-v0291-http-proof.txt` |
+| 2026-12-20T17:50Z | Hardened control captured: `hardening/0001-egress-shared-address.patch` rejects `100.64.0.1` at entry creation; listener receives 0 bytes | `evidence/cgnat-live-v0291-http-proof.txt` |
+| 2026-12-20T17:55Z | Separate-service proof captured: listener in separate container at `100.64.0.2:18999` on a custom Docker bridge subnet explicitly configured as `100.64.0.0/24`; same Power User response-body leak | `evidence/cgnat-live-v0291-bridge-proof.txt` |
+| 2026-12-20 | Resubmission package revised: Power User path made primary, Admin/Owner OAuth debugger path secondary; 6.8 score kept provisional; explicit VulnCheck scope question on RFC 6598 route added | `submission/vulncheck-v0291-poweruser/README.md` |
+| — | Resubmission sent to VulnCheck | Pending |
+
+## What the supplement answers
+
+- **Admin/Owner-only objection:** answered. Power User (role 128, `power-user` group) creates the entry and triggers the preview; same user gets `403 forbidden` on Admin-only `GET /api/mcp-tunnels`.
+- **v0.29.1 live objection:** answered. Clean build of tag `v0.29.1` (`2b72c13808df37b5a2e096b35399aba2c1882839`) with real HTTP server and local auth.
+- **Response-body objection:** answered. Listener's unique HTTP 500 body `OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a` appears verbatim in the Power User's HTTP 400 response.
+- **Non-default network objection:** narrowed, not eliminated. Proof requires a route into RFC 6598; custom Docker bridge is not a default network. Explicit question sent to VulnCheck: whether a Power User response-returning SSRF is out of scope when the only deployment-specific prerequisite is an RFC 6598 route.

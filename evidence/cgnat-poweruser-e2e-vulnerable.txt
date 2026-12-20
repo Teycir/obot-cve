@@ -1,0 +1,15 @@
+=== RUN   TestCgnatWorkspacePreviewOAuthURLE2E
+2026/12/20 18:34:08 INFO starting oauth flow server=tool-preview-545436d59becbb16 connect_url=http://100.64.0.1:41109/mcp
+2026/12/20 18:34:08 INFO no resource metadata URL in authenticate header, defaulting to .well-known/oauth-protected-resource
+2026/12/20 18:34:08 INFO fetching protected resource metadata url=http://100.64.0.1:41109/.well-known/oauth-protected-resource/mcp
+2026/12/20 18:34:08 WARN oauth metadata discovery failed server=tool-preview-545436d59becbb16 connect_url=http://100.64.0.1:41109/mcp error="failed to get protected resource metadata: metadata endpoint returned server error: 500 - OBT-SSRF-02-INTERNAL-BODY-do-not-leak-8f3c1d"
+2026/12/20 18:34:08 INFO starting oauth flow server=tool-preview-545436d59becbb16 connect_url=http://100.64.0.1:41109/mcp
+2026/12/20 18:34:08 INFO no resource metadata URL in authenticate header, defaulting to .well-known/oauth-protected-resource
+2026/12/20 18:34:08 INFO fetching protected resource metadata url=http://100.64.0.1:41109/.well-known/oauth-protected-resource/mcp
+2026/12/20 18:34:08 WARN oauth metadata discovery failed server=tool-preview-545436d59becbb16 connect_url=http://100.64.0.1:41109/mcp error="failed to get protected resource metadata: metadata endpoint returned server error: 500 - OBT-SSRF-02-INTERNAL-BODY-do-not-leak-8f3c1d"
+    cgnat_workspace_preview_e2e_test.go:132: mode=vulnerable outbound requests to 100.64.0.1:41109: [POST /mcp GET /.well-known/oauth-protected-resource/mcp POST /mcp GET /.well-known/oauth-protected-resource/mcp]
+    cgnat_workspace_preview_e2e_test.go:134: mode=vulnerable handler error: error code 400 (Bad Request): failed to check for MCP auth: failed to get client for server tool-preview-545436d59becbb16: failed to connect MCP client: calling "initialize": sending "initialize": rejected by transport: failed to get protected resource metadata: metadata endpoint returned server error: 500 - OBT-SSRF-02-INTERNAL-BODY-do-not-leak-8f3c1d
+    cgnat_workspace_preview_e2e_test.go:143: E2E_RESULT {"error":"error code 400 (Bad Request): failed to check for MCP auth: failed to get client for server tool-preview-545436d59becbb16: failed to connect MCP client: calling \"initialize\": sending \"initialize\": rejected by transport: failed to get protected resource metadata: metadata endpoint returned server error: 500 - OBT-SSRF-02-INTERNAL-BODY-do-not-leak-8f3c1d","mode":"vulnerable","outbound":["POST /mcp","GET /.well-known/oauth-protected-resource/mcp","POST /mcp","GET /.well-known/oauth-protected-resource/mcp"]}
+--- PASS: TestCgnatWorkspacePreviewOAuthURLE2E (0.08s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/api/handlers/mcpgateway/oauth	0.164s

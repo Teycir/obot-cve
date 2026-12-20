@@ -1,0 +1,7 @@
+=== RUN   TestCgnatWorkspacePreviewOAuthURLE2E
+    cgnat_workspace_preview_e2e_test.go:132: mode=hardened outbound requests to 100.64.0.1:38125: []
+    cgnat_workspace_preview_e2e_test.go:134: mode=hardened handler error: error code 400 (Bad Request): failed to check for MCP auth: MCP server URL must not resolve to a private IP address: http://100.64.0.1:38125/mcp
+    cgnat_workspace_preview_e2e_test.go:150: E2E_RESULT {"error":"error code 400 (Bad Request): failed to check for MCP auth: MCP server URL must not resolve to a private IP address: http://100.64.0.1:38125/mcp","mode":"hardened","outbound":null}
+--- PASS: TestCgnatWorkspacePreviewOAuthURLE2E (0.08s)
+PASS
+ok  	github.com/obot-platform/obot/pkg/api/handlers/mcpgateway/oauth	0.155s
