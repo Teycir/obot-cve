@@ -15,6 +15,10 @@ Verified against `obot-platform/obot` @
 > VulnCheck, which handles vendor contact. See
 > [Disclosure status](#disclosure-status).
 
+> **Reported to Obot (2026-12-22):** GitHub private advisory
+> [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c)
+> is in `triage`, Medium, unpublished, no CVE ID yet.
+
 > **Latest release re-test (2026-12-22) — v0.30.0 is still vulnerable:**
 > the live Power User proof was re-run on the latest release (v0.30.0,
 > commit `ca94829921ed04c79d2a3d4975111ec943802503`, Go 1.27.5). The Power
@@ -109,6 +113,7 @@ is in [Duplicate analysis](#duplicate-analysis).
 | 2026-12-06 20:31 | Submitted to VulnCheck under reference `3e258073-b466-489e-a8e1-b75df939d105`; VulnCheck handles vendor contact | [contact log](disclosure/contact-log.md) |
 | 2026-12-22 | Upstream re-check: `main` `2b9c255a` still has no RFC 6598 `100.64.0.0/10` classification in `pkg/safehttp/ip.go`; `IsPrivate(100.64.0.1)` and `(100.127.255.254)` remain false in Go. Unfixed. Static check only. | [`evidence/upstream_status_20261222.txt`](evidence/upstream_status_20261222.txt) |
 | 2026-12-22 | **Latest release v0.30.0 live re-test:** Power User (role 128) creates entry at `http://100.64.0.1:18999/mcp`; OAuth preview returns listener's HTTP 500 body `OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a` verbatim in HTTP 400. `127.0.0.1` and `10.0.0.1` rejected. Still vulnerable. | [`evidence/cgnat-live-v0300-http-proof.txt`](evidence/cgnat-live-v0300-http-proof.txt) |
+| 2026-12-22 | **Reported to Obot via GitHub private advisory:** [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c), state `triage`, severity Medium (unpublished, no CVE ID yet) | [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c) |
 
 ## Vulnerabilities found
 

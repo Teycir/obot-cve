@@ -18,6 +18,7 @@ Reference: `3e258073-b466-489e-a8e1-b75df939d105`.
 | 2026-12-20T17:55Z | Separate-service proof captured: listener in separate container at `100.64.0.2:18999` on a custom Docker bridge subnet explicitly configured as `100.64.0.0/24`; same Power User response-body leak | `evidence/cgnat-live-v0291-bridge-proof.txt` |
 | 2026-12-20 | Resubmission package revised: Power User path made primary, Admin/Owner OAuth debugger path secondary; 6.8 score kept provisional; explicit VulnCheck scope question on RFC 6598 route added | `submission/vulncheck-v0291-poweruser/README.md` |
 | 2026-12-22 | Latest release v0.30.0 live re-test: same Power User response-body leak (`OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a`); 127.0.0.1 and 10.0.0.1 rejected; still vulnerable | `evidence/cgnat-live-v0300-http-proof.txt` |
+| 2026-12-22 | Reported to Obot via GitHub private advisory: GHSA-vmff-xvmw-px7c, state `triage`, severity Medium, unpublished, no CVE ID | https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c |
 | — | Resubmission sent to VulnCheck | Pending |
 
 ## What the supplement answers

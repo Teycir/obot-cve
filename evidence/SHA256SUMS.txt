@@ -4,7 +4,7 @@ efa4e1649a626bdc8867583cd6d398dd496437cb40d133107d30fe377a1a2f1e  ./cve-submissi
 4b982bdb6b92ad90a182ce4195ed56e0e9535ee81c6962a1aeeee71752c61093  ./cve-submission/MANIFEST.txt
 c4a2e672787600ded3042cb5135e533811c919a531f5112d7bd05e12c8808230  ./cve-submission/pocs/cgnat_bypass_test.go
 88480e220a032b4dc8af73070baaa05d58a4322ff1ba495c12ebec2273c5403e  ./cve-submission/range-verification.txt
-08c5bbcbe4971fc81c661127352f08380f005ced01e77c6519733448dfed1635  ./disclosure/contact-log.md
+5e3a8e50d66f11ed8844c4e8ec9d1e27db31def1bd7d6a84c89ceaac6c630ecb  ./disclosure/contact-log.md
 30a2176c19bd101ae9cf91db6f10360ad0e575b227454b77bd4bcb03158d4889  ./evidence/api-handler-e2e.txt
 45158cb5c1051f042c21aee9ca0c6452076ebd824fb998fc9821d7272c2064db  ./evidence/e2e-hardened.txt
 e5e484cc143b7dfe6738699150676bda75fb39f350700b2cc27cc0ac356c6cab  ./evidence/e2e-vulnerable.txt
@@ -24,7 +24,7 @@ d251f3dc08c6a6b997464ccd70164e0ad7751d6b51d812f54986b5b8f3b274dd  ./pocs/egress_
 38bc812faaba8d817ffeed992a35653cf987118478124d08b6585917ead161a3  ./pocs/oauth_debugger_api_test.go
 155486206614ca6ecf15b1f67baa2905b069211179d7eb4b6cd9c61915182bb9  ./pocs/README.md
 07e65f6c3df4a65ee08d129a69157ff61b8a780a7430f7fefba2bdeaf4f3a590  ./pocs/server_error_serialization_test.go
-fdd04a95bddb35e17b8eba7c18cb8f3d2e8fd9f3c0ecaf49be76086d7329d46f  ./README.md
+31f54399cdcd2a2abf31d62e2724f17cb475d3acd46078c9e86941c1b6bacaea  ./README.md
 e1ddb1fbe9f10e3c00cea0a79b65d4e7ec112de7f23f1c788ea70b6ee2cf2846  ./submission/README.md
 03370f240427d3c6d2b1f4ce93a424392277f3630832005128b914d5c6521e03  ./submission/vulncheck/affected-software.md
 9bb6873fff63f8c712e5d419fdf01ae727f9ede0b3dd040a0e0603ea17576886  ./evidence/cgnat-live-v0291-http-proof.txt
@@ -35,6 +35,6 @@ a4c868242ea5950ff0d0a532fbf35aa502b650a797966b323e1e921d589fe409  ./pocs/cgnat_w
 7aae930810fac536fbbad6acaa4fd5c98f8ac1679ceba051d4872b76c058aab0  ./pocs/live_cgnat_repro.sh
 59a2244eba2d20e1446f4b00b8d813599db14ae25c65438aacb4ad693a465b32  ./submission/vulncheck-v0291-poweruser/README.md
 921f67ccdab326aa99e3a37c96333eacd0e1b03278a3620dd0589cbc6bd87068  ./evidence/cgnat-live-v0291-bridge-proof.txt
-eb2d9104e5fad05b36be99337ffd58b993ed80f61bd3aa43d55739de9fdf3bee  ./submission/vulncheck-v0291-poweruser/TIMELINE.md
+a4c2f9a2a033cdc54f2ffc430dd37adef20547b25a3feaddbbeb364b52a0f09c  ./submission/vulncheck-v0291-poweruser/TIMELINE.md
 3d87377663652340b1fdd77a05405b74f92050206e903f7cd987b9f7056836fc  ./evidence/cgnat-live-v0300-http-proof.txt
 f1339b495c505d55f3128ac277da0898f6c5f631c850fb57b35779ad2b351a61  ./evidence/upstream_status_20261222.txt

@@ -35,8 +35,18 @@
   "status": "Submitted to VulnCheck 2026-12-06; no CVE ID recorded.",
   "notes": [
     "README calls this pack v2.3.",
-    "Live v0.30.0 re-test on 2026-12-22 confirmed the Power User response-body SSRF is still present; evidence/cgnat-live-v0300-http-proof.txt."
+    "Live v0.30.0 re-test on 2026-12-22 confirmed the Power User response-body SSRF is still present; evidence/cgnat-live-v0300-http-proof.txt.",
+    "Reported to Obot via GitHub private advisory GHSA-vmff-xvmw-px7c on 2026-12-22; state triage, severity medium, unpublished, no CVE ID."
   ],
+  "ghsa": {
+    "id": "GHSA-vmff-xvmw-px7c",
+    "url": "https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c",
+    "state": "triage",
+    "severity": "medium",
+    "published_at": null,
+    "cve_id": null,
+    "reported_on": "2026-12-22"
+  },
   "files": {
     "readme": "README.md",
     "reports": [],

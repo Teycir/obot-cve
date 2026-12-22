@@ -8,6 +8,7 @@ contact.
 |---|---|---|---|---|
 | 2026-12-06T20:31Z | outbound | VulnCheck submission | `3e258073-b466-489e-a8e1-b75df939d105` | Submitted for CNA handling; VulnCheck owns vendor contact. |
 | — | — | Vendor (via VulnCheck) | — | Pending VulnCheck |
+| 2026-12-22T19:51Z | outbound | GitHub private advisory (obot-platform/obot) | [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c) | Reported directly to maintainers. State: `triage`, severity Medium, unpublished, no CVE ID yet. |
 
 ## Watch items
 
