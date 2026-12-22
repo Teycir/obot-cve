@@ -114,6 +114,7 @@ is in [Duplicate analysis](#duplicate-analysis).
 | 2026-12-22 | Upstream re-check: `main` `2b9c255a` still has no RFC 6598 `100.64.0.0/10` classification in `pkg/safehttp/ip.go`; `IsPrivate(100.64.0.1)` and `(100.127.255.254)` remain false in Go. Unfixed. Static check only. | [`evidence/upstream_status_20261222.txt`](evidence/upstream_status_20261222.txt) |
 | 2026-12-22 | **Latest release v0.30.0 live re-test:** Power User (role 128) creates entry at `http://100.64.0.1:18999/mcp`; OAuth preview returns listener's HTTP 500 body `OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a` verbatim in HTTP 400. `127.0.0.1` and `10.0.0.1` rejected. Still vulnerable. | [`evidence/cgnat-live-v0300-http-proof.txt`](evidence/cgnat-live-v0300-http-proof.txt) |
 | 2026-12-22 | **Reported to Obot via GitHub private advisory:** [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c), state `triage`, severity Medium (unpublished, no CVE ID yet) | [GHSA-vmff-xvmw-px7c](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c) |
+| 2026-12-22 19:54 | Follow-up comment sent to maintainers on the advisory: v0.30.0 latest-release re-test, scope question on RFC 6598 route, and prior VulnCheck submission | [comment](https://github.com/obot-platform/obot/security/advisories/GHSA-vmff-xvmw-px7c#advisory-comment-468851) |
 
 ## Vulnerabilities found
 
