@@ -53,6 +53,20 @@ debugger path from the original pack is secondary supporting evidence.
    deployment with an RFC 6598 route is a legitimate affected configuration is
    the scope question below.
 
+## Latest release re-test: v0.30.0 (2026-12-22)
+
+The primary live proof was re-run on the latest release, **v0.30.0**
+(`ca94829921ed04c79d2a3d4975111ec943802503`, Go 1.27.5, Linux amd64).
+Result: **still vulnerable**. A Power User (role 128, groups
+`power-user,basic,...`) created a remote entry at
+`http://100.64.0.1:18999/mcp`, then called
+`generate-tool-previews/oauth-url?dryRun=true`. The API returned HTTP 400
+containing the listener's HTTP 500 body verbatim:
+`OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a`. `127.0.0.1` and `10.0.0.1` were
+rejected in the same run. `pkg/safehttp/ip.go` on v0.30.0 still has no RFC
+6598 check (`IsPrivate` is only `anyIP(ip, net.IP.IsPrivate)`).
+Transcript: `evidence/cgnat-live-v0300-http-proof.txt`.
+
 ## What the live runs prove
 
 - **Non-blind:** the controlled service returns an HTTP 500 with body marker
@@ -137,6 +151,8 @@ confirms, 6.8 remains the recorded score.
 - **2026-12-20** — live v0.29.1 Power User proof, hardened control, and
   separate-service bridge proof captured; this supplement prepared to answer
   those objections.
+- **2026-12-22** — live Power User proof re-run on latest release v0.30.0;
+  still vulnerable (`evidence/cgnat-live-v0300-http-proof.txt`).
 - **Pending** — resubmission to VulnCheck.
 
 See `submission/vulncheck-v0291-poweruser/TIMELINE.md` for the detailed table.

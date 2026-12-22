@@ -15,6 +15,17 @@ Verified against `obot-platform/obot` @
 > VulnCheck, which handles vendor contact. See
 > [Disclosure status](#disclosure-status).
 
+> **Latest release re-test (2026-12-22) — v0.30.0 is still vulnerable:**
+> the live Power User proof was re-run on the latest release (v0.30.0,
+> commit `ca94829921ed04c79d2a3d4975111ec943802503`, Go 1.27.5). The Power
+> User created a remote entry at `http://100.64.0.1:18999/mcp` and received the
+> listener's HTTP 500 body `OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a` verbatim
+> in the HTTP 400 API response. `127.0.0.1` and `10.0.0.1` were rejected in the
+> same run. `pkg/safehttp/ip.go` on v0.30.0 still has no `100.64.0.0/10` check.
+> Evidence:
+> [`evidence/cgnat-live-v0300-http-proof.txt`](evidence/cgnat-live-v0300-http-proof.txt).
+> This satisfies Obot's policy request to test against the latest release.
+
 > **Update (2026-12-20) — authoritative supplement:** see
 > [`submission/vulncheck-v0291-poweruser/README.md`](submission/vulncheck-v0291-poweruser/README.md).
 > A live v0.29.1 run shows that a **Power User** (no Admin/Owner) can trigger
@@ -96,6 +107,8 @@ is in [Duplicate analysis](#duplicate-analysis).
 | 2026-12-06 | Hardening patch v2 verified; same e2e calls refused before connecting | [hardening output](evidence/hardening-test-output.txt) · [hardened run](evidence/e2e-hardened.txt) |
 | 2026-12-06 | API-handler proof: the real `RegisterOAuthDebuggerClient` makes the POST under `DisallowPrivateIPMCP=true`, and `Server.Wrap` writes the internal body as HTTP 500 | [handler run + serializer](evidence/api-handler-e2e.txt) · [handler test](pocs/oauth_debugger_api_test.go) · [serializer test](pocs/server_error_serialization_test.go) |
 | 2026-12-06 20:31 | Submitted to VulnCheck under reference `3e258073-b466-489e-a8e1-b75df939d105`; VulnCheck handles vendor contact | [contact log](disclosure/contact-log.md) |
+| 2026-12-22 | Upstream re-check: `main` `2b9c255a` still has no RFC 6598 `100.64.0.0/10` classification in `pkg/safehttp/ip.go`; `IsPrivate(100.64.0.1)` and `(100.127.255.254)` remain false in Go. Unfixed. Static check only. | [`evidence/upstream_status_20261222.txt`](evidence/upstream_status_20261222.txt) |
+| 2026-12-22 | **Latest release v0.30.0 live re-test:** Power User (role 128) creates entry at `http://100.64.0.1:18999/mcp`; OAuth preview returns listener's HTTP 500 body `OBT-SSRF-02-LIVE-INTERNAL-BODY-9d4e7c2a` verbatim in HTTP 400. `127.0.0.1` and `10.0.0.1` rejected. Still vulnerable. | [`evidence/cgnat-live-v0300-http-proof.txt`](evidence/cgnat-live-v0300-http-proof.txt) |
 
 ## Vulnerabilities found
 
@@ -157,10 +170,13 @@ Scenario B — non-blind, scored (same admin/owner principal):
 ## Affected
 
 - `obot-platform/obot` @ `ab950ea6ee95748c640a97f0e4adeea7f9e9a024` (2026-12-04)
+- Latest release **v0.30.0** (`ca94829921ed04c79d2a3d4975111ec943802503`) —
+  confirmed vulnerable by a live Power User run on 2026-12-22
+  ([proof](evidence/cgnat-live-v0300-http-proof.txt))
 - `pkg/safehttp` first appears in **v0.26.0**. Confirmed vulnerable:
-  v0.26.0, v0.26.3, v0.27.0, and `ab950ea6`. v0.25.0 and earlier do not contain
-  the package. v0.27.0 is the fix release for GHSA-r3m3-5rmh-h3fm; this gap
-  survives it.
+  v0.26.0, v0.26.3, v0.27.0, `ab950ea6`, and v0.30.0. v0.25.0 and earlier do
+  not contain the package. v0.27.0 is the fix release for GHSA-r3m3-5rmh-h3fm;
+  this gap survives it.
 - Deployments where `100.64.0.0/10` routes to internal services (Tailscale,
   CGNAT, overlay networks). Deployments without such a route are not impacted in
   practice.
@@ -234,6 +250,9 @@ separate incomplete fix.
 - `evidence/hardening-test-output.txt` — fresh `-count=1` patch verification
 - `evidence/source_snippets.txt` — line-numbered vulnerable code and API sink
 - `evidence/engagement-sha256.txt` — hashes from the engagement dir
+- `evidence/cgnat-live-v0291-http-proof.txt` — live v0.29.1 Power User proof
+- `evidence/cgnat-live-v0291-bridge-proof.txt` — live v0.29.1 separate-container proof
+- `evidence/cgnat-live-v0300-http-proof.txt` — live v0.30.0 Power User proof (latest release re-test, 2026-12-22)
 - `hardening/` — patch and apply instructions
 - `disclosure/contact-log.md` — submission reference and status
 - `submission/` — VulnCheck/MITRE staging (not yet used)
@@ -323,6 +342,11 @@ MIT — see [LICENSE](LICENSE).
 
 ## Revision history
 
+- **2026-12-22:** re-ran the live Power User proof on the latest release
+  **v0.30.0**; the response-body SSRF still works. Added
+  `evidence/cgnat-live-v0300-http-proof.txt`, updated the timeline and
+  affected-version list, and refreshed the checksum manifest. Also added a
+  static re-check of `main` `2b9c255a`.
 - **Supplement (2026-12-20):** added the v0.29.1 Power User live proof, the
   hardened-build control, the separate-container reproduction, and a
   consolidated timeline under `submission/vulncheck-v0291-poweruser/`. This

@@ -1,7 +1,7 @@
 {
   "schema": "cve-repo-advisory/1",
   "repo": "Teycir/obot-cve",
-  "as_of": "2026-12-07",
+  "as_of": "2026-12-22",
   "source_of_truth": "This repository's own files. Null means not recorded here; never infer or invent values.",
   "title": "obot: SSRF egress-guard bypass via RFC 6598 100.64.0.0/10 (OBT-SSRF-02)",
   "product": {
@@ -9,8 +9,8 @@
     "upstream": "https://github.com/obot-platform/obot"
   },
   "summary": "RFC 6598 shared address space (100.64.0.0/10, the default Tailscale range and CGNAT space) is not classified as non-public, so it passes the `BlockPrivateIP` guard on remote MCP servers and OAuth discovery.",
-  "affected": "obot-platform/obot @ ab950ea6ee95748c640a97f0e4adeea7f9e9a024",
-  "fix_status": "Not recorded in README",
+  "affected": "obot-platform/obot v0.26.0 through v0.30.0 (latest release re-tested live on v0.30.0, commit ca94829921ed04c79d2a3d4975111ec943802503), plus master ab950ea6ee95748c640a97f0e4adeea7f9e9a024.",
+  "fix_status": "No fix recorded as of 2026-12-22; main 2b9c255a0c5f still lacks RFC 6598 100.64.0.0/10 classification in pkg/safehttp/ip.go.",
   "cwe": [],
   "findings": [
     {
@@ -34,7 +34,8 @@
   "disclosure": "Submitted to VulnCheck 2026-12-06 20:31 under reference 3e258073-b466-489e-a8e1-b75df939d105; VulnCheck handles vendor contact",
   "status": "Submitted to VulnCheck 2026-12-06; no CVE ID recorded.",
   "notes": [
-    "README calls this pack v2.3."
+    "README calls this pack v2.3.",
+    "Live v0.30.0 re-test on 2026-12-22 confirmed the Power User response-body SSRF is still present; evidence/cgnat-live-v0300-http-proof.txt."
   ],
   "files": {
     "readme": "README.md",

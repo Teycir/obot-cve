@@ -1,0 +1,27 @@
+Upstream re-check — obot-platform/obot (OBT-SSRF-02)
+Checked (UTC): 2026-12-22T17:03:19Z
+Method: GitHub REST API and raw file read at main; Go stdlib check of
+net.IP classification. Static check only.
+
+main HEAD: 2b9c255a0c5f (2026-12-20T17:55:38Z)
+Latest release: v0.30.0 (2026-12-18T19:13:02Z)
+Path history: pkg/safehttp/ip.go last touched 588f3f201e (2026-10-20) and
+092275d1c5 (2026-10-13); no commits after the 2026-12-06 audit.
+
+Checks at main:
+  pkg/safehttp/ip.go defines no 100.64.0.0/10 (RFC 6598 shared address space)
+    CIDR or classifier. IsPrivate(ip) delegates only to net.IP.IsPrivate.
+  Only shared-space exception present is cloudMetadataIPs = {fd00:ec2::254,
+    100.100.100.200}; other 100.64.0.0/10 addresses are neither private nor
+    link-local and pass the guard.
+  pkg/safehttp/client.go L349: if d.blockPrivateIP && IsPrivate(ip) → block.
+  Go stdlib verification (go run /tmp/opencode/ipcheck.go, GO111MODULE=off):
+    100.64.0.1      IsPrivate=false IsLinkLocal=false
+    100.127.255.254 IsPrivate=false IsLinkLocal=false
+    10.0.0.1        IsPrivate=true  IsLinkLocal=false
+    169.254.169.254 IsPrivate=false IsLinkLocal=true
+File read (sha256 at 2b9c255a0c5f):
+  19a243e5401ee8503bcb675c931b9cc3a80389ee838ac39245bc7595a96f686d  pkg/safehttp/ip.go
+
+Result: UNFIXED. RFC 6598 100.64.0.0/10 still bypasses BlockPrivateIP
+(except the single Alibaba metadata address).
